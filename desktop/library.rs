@@ -194,7 +194,7 @@ impl State {
             let p = self.destination(id);
             let exists = local_dir(&p) && valid_root(&p, &self.home).is_ok();
             let configured = !s(&self.db["games"][id], "folder").is_empty();
-            out[id] = json!({"exists":exists,"path":if exists||configured{json!(p)}else{Value::Null},"planned":p});
+            out[id] = json!({"exists":exists,"chosen":configured||arr(&self.db["defaultPaths"]).contains(&json!(id)),"path":if exists||configured{json!(p)}else{Value::Null},"planned":p});
         }
         out
     }
@@ -216,15 +216,7 @@ impl State {
         }
         game(&mut self.db, id, name);
         self.suggested[id] = json!(folder);
-        if s(&self.db["games"][id], "folder").is_empty()
-            && !self.destination(id).exists()
-            && !arr(&self.db["defaultPaths"]).contains(&json!(id))
-            && !arr(&self.db["queue"])
-                .iter()
-                .any(|j| j["item"]["app"] == id)
-        {
-            self.db["games"][id]["folder"] = json!(folder);
-        }
+        // Discovery proposes a path. Only an explicit selection changes the install root.
     }
     pub fn inspect(&mut self, p: &Path) {
         if !local_dir(p) {
@@ -408,7 +400,11 @@ impl State {
                     item["app"] = json!(app);
                     item["title"] = json!(steam_title(&dir, old, &id));
                     item["image"] = json!(s(&old["local"], "image"));
-                    let row = json!({"local":item,"path":dir,"source":"steam","added":old["added"].as_u64().unwrap_or_else(now),"online":old["online"],"checked":old["checked"]});
+                    crate::files::decorate(&dir, &mut item);
+                    let row = json!({"local":item,"path":dir,"source":"steam","dismissed":flag(old,"dismissed")&&old["path"]==json!(dir),"added":old["added"].as_u64().unwrap_or_else(now),"online":old["online"],"checked":old["checked"]});
+                    if !files::present(&row) {
+                        continue;
+                    }
                     if self
                         .subscriptions
                         .get(&id)
@@ -442,11 +438,14 @@ impl State {
         Ok(count)
     }
     pub fn status(&mut self) {
+        self.subscriptions.retain(|_, m| crate::files::present(m));
         for m in self.db["mods"].as_object_mut().unwrap().values_mut() {
-            m["missing"] = json!(!Path::new(s(m, "path")).exists());
+            m["missing"] = json!(!crate::files::present(m));
             let (a, b) = (&m["local"], &m["online"]);
             m["update"] = json!(
-                !flag(m, "unavailable")
+                !flag(m, "missing")
+                    && !flag(m, "dismissed")
+                    && !flag(m, "unavailable")
                     && num(a, "time") > 0
                     && (num(b, "time") > num(a, "time")
                         || num(b, "time") == num(a, "time")
@@ -470,6 +469,8 @@ mod tests {
         let content = other.join("steamapps/workshop/content/431960");
         fs::create_dir_all(&root).unwrap();
         fs::create_dir_all(content.join("123")).unwrap();
+        fs::create_dir_all(content.join("456")).unwrap(); // orphaned directory in Steam manifest
+        fs::write(content.join("123/scene.pkg"), b"test").unwrap();
         fs::write(
             root.join("appmanifest_431960.acf"),
             r#""appid" "431960" "name" "Wallpaper Engine""#,

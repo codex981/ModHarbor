@@ -33,11 +33,11 @@ function gameHub(){
  <div class="section between wrap"><h2>ألعابي</h2><div class="actions wrap">${sharing()}</div></div>
  <div class="games">${games.map(gameCard).join('')}</div>`;
 }
-function unknown(m){return m.source==='manual'&&!m.missing&&(!numeric(m.local.id)||m.unavailable||m.local.title.startsWith('Workshop'+' #'));}
+function unknown(m){return m.source==='manual'&&!m.approvedId&&!m.missing&&(!numeric(m.local.id)||m.unavailable||m.local.title.startsWith('Workshop'+' #'));}
 function identityTools(id){
  const list=gameMods(id).filter(unknown);
  return `<div class="between wrap extraLine"><div class="actions wrap">${list.length?btn('inspect',label(15)+' · '+list.length,'search','compact secondary'):''}
- ${id?btn('writeIndex',label(16),'hard-drive','compact',id):''}</div><div class="actions wrap">${sharing()}</div></div>`;
+ ${state.matching?`<small>${icon('loader-circle','spin')}${label(24)}</small>`:''}${id?btn('writeIndex',label(16),'hard-drive','compact',id):''}</div><div class="actions wrap">${sharing()}</div></div>`;
 }
 function versionWarning(i){
  const version=db.games[i.app]?.gameVersion, tags=i.versions||[];
@@ -85,7 +85,7 @@ function matchPicker(key=''){
  if(!list.length){popup.close();return;}
  const id=key||list[0].local.id,m=db.mods[id];
  dialog(label(15),`<select class="wide" id="matchLocal">${list.map(x=>option(x.local.id,x.local.title,id)).join('')}</select>
- ${pathBox(m.path)}<p>${label(23)}</p>
+ <div class="flex localInfo">${thumb(m.local)}<div class="grow"><bdi>${html(m.local.title)}</bdi><small>${html(m.local.version)} · ${size(m.local.size)}</small></div></div>${pathBox(m.path)}<p>${label(23)}</p>
  <div class="actions wrap">${btn('autoSearch',label(24),'search','compact secondary',id)}<input class="grow" id="matchText" placeholder="اسم المود أو رقمه">${btn('searchMatch','بحث','search','compact',id)}</div>
  <div id="offers" class="col"></div>`);
 }
@@ -166,22 +166,9 @@ async function flowAction(action,id){
 }
 document.addEventListener('change',e=>{
  const el=e.target;
- if(el.id==='matchLocal')matchPicker(el.value);
+ if(el.id==='matchLocal'){matchPicker(el.value);candidates(el.value,'').catch(error);}
  if(el.dataset.switch&&db.setupDone)call('preference',{id:el.dataset.switch,value:el.checked}).catch(error);
- if(el.id==='hoverSelect')call('hoverSelect',{value:el.checked}).catch(error);
 });
-let hoverTimer;
-document.addEventListener('pointerover',e=>{
- const card=e.target.closest('.shopCard');
- if(!card||!db?.hoverSelect||e.pointerType==='touch'||e.target.closest('button,input,label'))return;
- clearTimeout(hoverTimer);
- hoverTimer=setTimeout(()=>{
-  const box=card.querySelector('[data-pick]');
-  if(card.isConnected&&card.matches(':hover')&&!popup.open&&!box.checked)box.click();
- },550);
-});
-document.addEventListener('pointerout',()=>clearTimeout(hoverTimer));
-document.addEventListener('scroll',()=>clearTimeout(hoverTimer),true);
 document.addEventListener('click',e=>{
  const card=e.target.closest('.shopCard');
  if(card&&!e.target.closest('button,input,label'))card.querySelector('[data-pick]').click();

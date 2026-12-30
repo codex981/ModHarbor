@@ -13,10 +13,9 @@ window.receive=m=>{
   if(m.smoke){smokeTest();return;}
   if(m.data) {
     state=m; db=m.data;
-    document.documentElement.dataset.theme=db.theme;
-    document.documentElement.dataset.accent=db.accent;
+    applyColors();
     document.documentElement.classList.toggle('lite',db.lite);
-    mods=Object.values(db.mods).sort((a,b)=>b.added-a.added||a.local.title.localeCompare(b.local.title));
+    mods=Object.values(db.mods).filter(m=>!m.dismissed).sort((a,b)=>b.added-a.added||a.local.title.localeCompare(b.local.title));
     games=Object.values(db.games).filter(g=>!db.hidden.includes(g.id)).sort((a,b)=>a.name.localeCompare(b.name));
     render();
   } else if(m.notice){
@@ -65,7 +64,10 @@ function btn(action,label,symbol,cls='',id='',title=''){
 const option=(id,name,value)=>`<option value="${html(id)}" ${id===value?'selected':''}>${html(name)}</option>`;
 const date=(t,time=false)=>t?new Date(t*1000).toLocaleString('ar-EG-u-nu-latn',{day:'numeric',month:'short',year:'numeric',...(time?{hour:'2-digit',minute:'2-digit'}:{})}):'غير معروف';
 function size(n){if(!n)return '0';const i=Math.min(3,Math.floor(Math.log(n)/Math.log(1024)));return (n/1024**i).toFixed(i?1:0)+' '+(db.language==='ar'?['بايت','ك.ب','م.ب','غ.ب']:['B','KB','MB','GB'])[i];}
-function thumb(m){return `<span class="thumb">${icon('package')}${remoteImage(m.image,120)?`<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${html(remoteImage(m.image,120))}">`:''}</span>`;}
+function thumb(m){
+ const src=m.art&&db.mods[m.id]&&!db.mods[m.id].missing?'/thumb/'+encodeURIComponent(m.id):remoteImage(m.image,120);
+ return `<span class="thumb">${icon('package')}${src?`<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${html(src)}">`:''}</span>`;
+}
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove();},true);
 function badge(label,cls='',symbol=''){return `<span class="badge ${cls}">${symbol?icon(symbol):''}${html(label)}</span>`;}
 const nameOf=id=>db.games[id]?.name||(state.cloudVisible&&db.cloud?.games?.[id])||'Steam #'+id;
@@ -81,7 +83,7 @@ function workshopPaths(id){
  return workshop(id).map((p,i)=>`<div class="sourcePath"><div class="between"><bdi>Steam Workshop</bdi>${btn('openSteam','فتح المجلد','folder-open','compact',id+':'+i)}</div>${pathBox(p)}</div>`).join('');
 }
 const pathBox=p=>`<div class="path">${html(p)}</div>`;
-const gameMods=id=>mods.filter(m=>!db.hidden.includes(m.local.app)&&(!id||m.local.app===id));
+const gameMods=id=>mods.filter(m=>!m.missing&&!db.hidden.includes(m.local.app)&&(!id||m.local.app===id));
 const updates=id=>gameMods(id).filter(m=>m.update&&!m.missing);
 const pages={
   shop:['تصفّح الورشة','globe'],subs:['اشتراكاتي','package-check'],home:['الرئيسية','house'],library:['مكتبة المودات','layers-3'],queue:['قائمة التنزيل','download'],history:['سجل التنزيلات','history'],
@@ -107,13 +109,29 @@ function checkButton(id=''){
 function empty(symbol,title,sub,action=''){
   return `<div class="empty">${icon(symbol)}<h3>${title}</h3><p>${sub}</p>${action}</div>`;
 }
+function folderAlert(id){
+ const d=state.destinations[id],suggestion=state.suggested[id];
+ if(!d||(d.chosen&&d.exists))return '';
+ return `<section role="alert" class="folderAlert flex wrap">
+  ${icon('folder-cog')}<div class="grow"><b>${d.chosen?'المجلد غير موجود.':words[12]}</b>
+  ${suggestion?`<small>${label(82)}</small>${pathBox(suggestion)}`:''}</div>
+  <div class="actions wrap">${suggestion?btn('suggest','اختيار','check','secondary compact',id):''}${btn('pick','اختيار مجلد','folder-open','primary compact',id)}</div></section>`;
+}
+function libraryNotes(id){
+ const missing=missingRows(id).length;
+ const hidden=Object.values(db.mods).filter(m=>m.dismissed&&(!id||id===m.local.app)&&!db.hidden.includes(m.local.app)).length;
+ return (id?folderAlert(id):'')+(missing||hidden?`<div class="between wrap extraLine">
+ <div class="actions wrap">${missing?btn('missingRows',(status==='missing'?label(130):'ملفات مفقودة')+' · '+(status==='missing'?gameMods(id).length:missing),'layers-3','compact secondary'):''}
+ ${hidden?btn('restoreMods',words[11]+' · '+hidden,'archive-restore','compact',id):''}</div>
+ ${missing?btn('removeMissing',words[8]+' · '+missing+' '+'ملفات مفقودة','trash-2','compact removeRecords'):''}</div>`:'');
+}
 function gameCard(g){
   const list=gameMods(g.id),n=updates(g.id).length;
   const cover=state.covers.includes(g.id)?'/cover/'+g.id:'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/'+g.id+'/header.jpg';
   return `<article class="game" tabindex="0" data-act="game" data-id="${g.id}" aria-label="${html(g.name)}">
     <div class="cover">${icon(`gamepad-2`)}${(cover.startsWith(`/`)||remoteImage(cover))?`<img referrerpolicy="no-referrer" src="${cover}" loading="lazy" alt="">`:``}${btn("hideAsk","","x","removeGame",g.id,"إزالة من القائمة")}${n?badge(n+' تحديث','good','circle-arrow-up'):''}</div>
     <div class="gamebody between"><div class="grow"><h3 dir="auto" title="${html(g.name)}" class="clip">${html(g.name)}</h3>
-      <div class="muted clip">${list.length?list.length+' مود':'لا توجد مودات'} ${workshop(g.id).length?' · Workshop':state.destinations[g.id]?.exists?' · مجلد مخصّص':''}</div></div>
+      <div class="muted clip">${list.length?list.length+' مود':'لا توجد مودات'} ${workshop(g.id).length?' · Workshop':state.destinations[g.id]?.exists?' · مجلد مخصّص':''}</div>${!state.destinations[g.id]?.chosen?`<small class="pathWarning">${words[12]}</small>`:''}</div>
       </div><div class="gamePath">${workshop(g.id).length?btn('openSteam','','folder-open','compact',g.id+':0','Steam Workshop · '+workshop(g.id)[0]):''}${btn('config',label(14),'folder-cog','compact flat',g.id)}${btn('pick','','folder-cog','compact',g.id,'اختيار مجلد')}</div></article>`;
 }
 function home(){
@@ -130,6 +148,7 @@ function home(){
 const events={older:['إصدار محدد','good'],copy:['نُسخ محليًا','good'],download:['تم التثبيت','good'],update:['تم التحديث','good'],restore:['تم الاسترجاع','good'],cancel:['أُلغي',''],failed:['فشل التنزيل','bad']};
 function statusOf(m){
   if(m.missing)return ['الملفات مفقودة','bad'];
+  if(m.approvedId)return [label(46),'good'];
   if(!numeric(m.local.id))return ['مود خارجي',''];
   if(m.unavailable)return ['غير متاح','bad'];
   if(!m.local.time&&m.source==='manual'&&!unknown(m))return [label(46),'good'];
@@ -141,11 +160,12 @@ function statusOf(m){
 function modRow(m){
   const i=m.local, stat=statusOf(m);
   return `<div class="row flex wrap">${box("library",i.id)}${thumb(i)}<div class="grow"><h3 dir="auto" class="clip" title="${html(i.title)}">${html(i.title)}</h3>
-    <small class="clip"><bdi>${html(nameOf(i.app))}</bdi> · ${html(i.version)||date(i.time)}</small></div>${db.pinned.includes(i.id)?badge('إصدار مثبّت','','lock-keyhole'):badge(...stat)}
+    <small class="clip"><bdi>${html(nameOf(i.app))}</bdi> · ${html(i.version)||date(i.time)} · <bdi>${size(i.size)}</bdi>${numeric(i.id)||m.approvedId?' · #'+html(m.approvedId||i.id):''}</small>
+    ${unknown(m)&&m.recommendation?`<small class="green">${words[10]} · <bdi>${html(m.recommendation.item.title)}</bdi> #${html(m.recommendation.item.id)}</small>`:''}</div>${db.pinned.includes(i.id)?badge('إصدار مثبّت','','lock-keyhole'):badge(...stat)}
     ${numeric(i.id)&&(m.update||m.missing)?btn('retry','',m.source==='steam'?'external-link':'download','green',i.id,m.source==='steam'?'فتح في Steam':'معاينة التنزيل'):''}
     ${unknown(m)?btn('inspect',label(15),'search','compact secondary',i.id):''}
     ${versionWarning(m.online||i)?badge(label(17),'new'):''}
-    ${btn('modFolder','','folder-open','optional',i.id,'فتح المجلد')}${btn('detail','التفاصيل',null,'compact',i.id)}</div>`;
+    ${m.missing?btn('removeOne','','trash-2','removeRecords',i.id,words[8]):btn('modFolder','','folder-open','optional',i.id,'فتح المجلد')}${btn('detail','التفاصيل',null,'compact',i.id)}</div>`;
 }
 function historyRow(h){
   const i=h.item;
@@ -162,7 +182,7 @@ function gameSelect(){
 }
 function toolbar(history){
   return `<div class="toolbar"><label class="inset grow">${icon('search')}<input type="search" id="query" placeholder="ابحث باسم المود أو رقمه" value="${html(query)}"></label>${gameSelect()}
-    <select id="status" aria-label="تصفية حسب الحالة">${option('','كل الحالات',status)}
+    <select id="status" aria-label="تصفية حسب الحالة">${option('',history?'كل الحالات':label(130),status)}
     ${(history?Object.entries(events).map(([k,v])=>[k,v[0]]):[['update','تحديث متاح'],['managed','إدارة البرنامج'],['steam','من Steam'],['manual','مجلد يدوي'],['missing','ملفات مفقودة']]).map(([id,v])=>option(id,v,status)).join('')}</select>
     ${!history?btn('export','','upload','',app,'تصدير الروابط'):''}</div>`;
 }
@@ -183,7 +203,7 @@ function library(history=false){
     ${btn('shop','','globe','',app,'تصفّح الورشة')}${btn('config',label(14),'folder-cog','compact',app)}${btn('pick','','folder-open','compact',app,'اختيار مجلد')}${btn('hideAsk','','x','',app,'إزالة من القائمة')}</div></section>`:'')+
    (!db.offline&&!history&&n?`<div class="infoline between">متاح للتحديث عبر البرنامج · ${n}${btn('updateAll','مراجعة التحديثات','download','compact secondary',app)}</div>`:'')+
    (!db.offline&&!history&&!state.checking&&gameMods(app).some(m=>!m.checked&&m.local.title.startsWith('Workshop'+' #'))?'<div class="infoline">اضغط «فحص التحديثات» لجلب أسماء المودات وصورها ومقارنة نسخها مع Steam.</div>':'')+
-   (history?'':repairNote(app)+identityTools(app))+toolbar(history)+`${history?'':`<div id="selection">${selectionTools()}</div>`}<div class="col list" id="rows">${rows(history)}</div>`;
+   (history?'':libraryNotes(app)+repairNote(app)+identityTools(app))+toolbar(history)+`${history?'':`<div id="selection">${selectionTools()}</div>`}<div class="col list" id="rows">${rows(history)}</div>`;
 }
 function queue(){
   return header(btn('batch','إضافة روابط','plus','primary'))+
@@ -229,7 +249,7 @@ function render(){
 }
 function go(page,id='',filter=''){
   if(popup.open)popup.close();
-  if(page==='library'&&id!=='*'&&app!==id)selected.delete('library');
+  if(page==='library'){selected.delete('library');call('paths',{id}).catch(error);}
   current=page;app=id==='*'?'':id;status=filter;query='';libraryAll=id==='*'||!!filter;render();$('main').scrollTop=0;
 }
 function dialog(title,body,foot=''){
@@ -252,12 +272,14 @@ function config(id,back=false){
 function details(id){
   const m=db.mods[id],i=m.local,backup=[...db.history,...db.restorePoints].some(h=>h.item.id===id&&h.previous&&h.path===m.path);
   function version(label,item){
-    return `<div><small>${label}</small><h3>${date(item?.time)}</h3><bdi class="code">${html(item?.manifest||'—')}</bdi></div>`;
+    return `<div><small>${label}</small><h3>${html(item?.version)||date(item?.time)}</h3><bdi class="code">${html(item?.manifest||'—')}</bdi></div>`;
   }
   if(!numeric(id)){
-    dialog('تفاصيل المود',`<h3 dir="auto">${html(i.title)}</h3>${badge('مود خارجي')}
-      <p>${html(nameOf(i.app))} · ${html(i.version)||'نسخة مجهولة'}</p>
-      ${pathBox(m.path)}<p>لم يُعثر على رقم موثوق في الورشة. هذا المود محلي ولا يُحدّث تلقائيًا.</p>${btn('modFolder','فتح المجلد','folder-open','',id)}`);
+    dialog('تفاصيل المود',`<div class="flex localInfo">${thumb(i)}<div class="grow"><h3 dir="auto">${html(i.title)}</h3>${badge(...statusOf(m))}
+      <p>${html(nameOf(i.app))} · ${html(i.version)||'نسخة مجهولة'} · <bdi>${size(i.size)}</bdi></p></div></div>
+      ${pathBox(m.path)}
+      ${m.approvedId?btn('workshop','Workshop #'+m.approvedId,'external-link','compact',m.approvedId):`<p>${m.recommendation?words[10]+' · '+html(m.recommendation.item.title)+' #'+html(m.recommendation.item.id):'لم يُعثر على رقم موثوق في الورشة. هذا المود محلي ولا يُحدّث تلقائيًا.'}</p>`}
+      <div class="actions wrap">${unknown(m)?btn('inspect',label(15),'search','compact secondary',i.id):''}${m.missing?'':btn('modFolder','فتح المجلد','folder-open','compact',id)}</div>`);
     return;
   }
   dialog('تفاصيل المود',`<div class="flex">${thumb(i)}<div class="grow"><h3 dir="auto">${html(i.title)}</h3><p><bdi>${html(nameOf(i.app))}</bdi> · ${i.id} · <bdi>${size(i.size)}</bdi></p></div>${badge(...statusOf(m))}</div>
@@ -305,7 +327,8 @@ async function act(action,id){
     case 'outdated':go('library','','update');break;
     case 'resetFilter':go(current,app);break;
     case 'new':go('home');$('#url').focus();break;
-    case 'detail':details(id);break;
+    case 'removeOne':{const set=selections('library');set.clear();set.add(id);updateBoxes();await listsAction('removeAsk','');break;}
+    case 'detail':if(db.mods[id])details(id);else if(numeric(id))await call('workshop',{id});break;
     case 'openSteam':{const [game,index]=id.split(':');await call('openSteam',{id:game,index:Number(index)});break;}
     case 'config':await call('paths',{id});config(id);break;
     case 'choosePreview':config(id,true);break;
@@ -365,7 +388,7 @@ document.addEventListener('click',async e=>{
   if(target.dataset.page){go(target.dataset.page);return;}
   if(target.getAttribute('aria-busy'))return;
   const {act:action,id}=target.dataset;
-  const busy=['auditRun','updateChosen','requiredPreview','startWorkspace','applyPath','approveMatch','inspect','autoSearch','searchMatch','transfer','downloadList','saveList','sync','doBrowse','shopPreview','copyLocal','older','chooseGame','preview','retry','updateAll','verify','upgrade','releases','saveGame','import'].includes(action);
+  const busy=['removeMods','auditRun','updateChosen','requiredPreview','startWorkspace','applyPath','approveMatch','inspect','autoSearch','searchMatch','transfer','downloadList','saveList','sync','doBrowse','shopPreview','copyLocal','older','chooseGame','preview','retry','updateAll','verify','upgrade','releases','saveGame','import'].includes(action);
   const content=target.innerHTML;
   if(busy){
     target.setAttribute('aria-busy','true');target.disabled=true;
@@ -415,14 +438,31 @@ async function smokeTest(){
   await themeChange('accent','violet');
   const css=getComputedStyle(document.documentElement);
   if(css.getPropertyValue('--bg').trim()!=='#000'||css.getPropertyValue('--accent').trim()!=='#c4a2ff')throw Error('palette');
+  if(parseColor('rgb(128, 64, 255)')!=='#8040ff'||parseColor('300,0,0')!==null||parseColor('#a0c')!=='#aa00cc')throw Error('rgb');
+  await themeChange('theme','#f7f7f7');await themeChange('accent','#222288');
+  if(!document.documentElement.classList.contains('bright')||css.getPropertyValue('--action').trim()!=='#222288')throw Error('custom');
+  await themeChange('theme','black');await themeChange('accent','violet');
   await flowAction('startWorkspace','');
   if(!db.setupDone||!db.offline||db.findGames||db.accent!=='violet')throw Error('preferences');
   await call('add',{id:'431960',name:'Wallpaper Engine'});
   for(const key of Object.keys(pages))go(key);
   go('library','431960');config('431960');
   if(popup.querySelector('[data-act=gameFolder]')||popup.innerText.includes('AppData'))throw Error('path');
-  popup.close();go('settings');
+  popup.close();
+  if(!$('.folderAlert')) throw Error('no path warning');
+  await call('smokeMissing');
+  if(gameMods('431960').length||missingRows(app).length!==226||!$('[data-act=missingRows]'))throw Error('missing filter');
+  await listsAction('missingRows','');await listsAction('toggleAll','');
+  if(selections('library').size!==226||!$('[data-act=removeAsk]'))throw Error('bulk selection');
+  await listsAction('removeAsk','');await listsAction('removeMods','');
+  if(Object.keys(db.mods).length)throw Error('remove');
+  go('settings');
   if(!$('[data-act=scanDeep]'))throw Error('settings');
+  const field=$('[data-color-text=accent]');
+  field.value='rgb(101, 75, 230)';field.dispatchEvent(new Event('input',{bubbles:true}));
+  if(css.getPropertyValue('--action').trim()!=='#654be6')throw Error('rgb input');
+  await themeChange('accent','#654be6');
+  if(db.accent!=='#654be6'||document.querySelector('#hoverSelect'))throw Error('stored rgb');
   await call('smokeDone',{value:true});
  }catch(e){await call('smokeDone',{value:false,issue:String(e)});}
 }

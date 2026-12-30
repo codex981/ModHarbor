@@ -1,9 +1,56 @@
 "use strict";
+const paletteColors={
+ theme:{black:'#000000',harbor:'#0d1118',ocean:'#081526',violet:'#110f1c',amber:'#17130f'},
+ accent:{harbor:'#59e3c4',ocean:'#71ccff',violet:'#c4a2ff',amber:'#ffc76c'}
+};
+function parseColor(value){
+ const t=value.trim();
+ if(/^#?[a-f0-9]{3}$/i.test(t))return '#'+[...t.replace('#','').toLowerCase()].map(c=>c+c).join('');
+ if(/^#?[a-f0-9]{6}$/i.test(t))return '#'+t.replace('#','').toLowerCase();
+ const raw=/^rgb\((.*)\)$/i.exec(t)?.[1]??t;
+ const parts=raw.trim().split(/\s*,\s*|\s+/);
+ if(parts.length!==3||!parts.every(x=>/^\d{1,3}$/.test(x)&&Number(x)<=255))return null;
+ return '#'+parts.map(n=>Number(n).toString(16).padStart(2,'0')).join('');
+}
+function colorOf(key){
+ const raw=db[key];
+ return parseColor(raw||'')||paletteColors[key][raw]||paletteColors[key].harbor;
+}
+function luminance(hex){
+ const rgb=hex.slice(1).match(/../g).map(c=>parseInt(c,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+ return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+}
+function applyColors(){
+ const root=document.documentElement,style=root.style;
+ for(const key of ['theme','accent'])root.dataset[key]=paletteColors[key][db[key]]?db[key]:'custom';
+ const bg=colorOf('theme'),accent=colorOf('accent'),a=luminance(accent),b=luminance(bg);
+ const light=b>.179;
+ root.classList.toggle('bright',light);
+ for(const name of ['--bg','--panel','--line','--accent','--weak','--dim','--fg','--red','--action','--ink'])style.removeProperty(name);
+ if(root.dataset.theme==='custom'){
+  const ink=light?'#070a12':'#ffffff';
+  style.setProperty('--bg',bg);style.setProperty('--fg',ink);
+  for(const [k,n] of [['panel',light?0:5],['line',20],['weak',80],['dim',70]]){
+   style.setProperty('--'+k,'color-mix(in srgb, var(--bg), '+ink+' '+n+'%)');
+  }
+  if(light)style.setProperty('--red','#9d152f');
+ }
+ style.setProperty('--action',accent);
+ style.setProperty('--ink',a>.179?'#000000':'#ffffff');
+ const ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+ if(root.dataset.accent==='custom'||root.dataset.theme==='custom'){
+  style.setProperty('--accent',ratio>=4.5?accent:'color-mix(in srgb, '+accent+', '+(light?'black':'white')+' 78%)');
+ }
+}
 function themes(){
  const palette=['harbor','black','ocean','violet','amber'];
  function group(key,title){
    const choices=palette.filter(k=>key==='theme'||k!=='black');
-   return `<div class="palette"><b>${title}</b><div class="flex wrap themes" role="group" aria-label="${html(title)}">${choices.map(k=>`<button class="swatch compact" data-${key}="${k}" data-act="${key}" data-id="${k}" aria-pressed="${k===db[key]}"><i></i>${label(48+palette.indexOf(k))}${k===db[key]?icon('check'):''}</button>`).join('')}</div></div>`;
+   const color=colorOf(key);
+   return `<div class="palette"><b>${title}</b><div class="colorFields" dir="ltr">
+    <input type="color" data-color="${key}" value="${color}" aria-label="${html(title)}">
+    <input type="text" data-color-text="${key}" value="${color}" spellcheck="false" maxlength="28" aria-label="${html(title)} HEX / RGB" title="#8040ff / rgb(128, 64, 255)">
+    <small>HEX / RGB</small></div><div class="flex wrap themes" role="group" aria-label="${html(title)}">${choices.map(k=>`<button class="swatch compact" data-${key}="${k}" data-act="${key}" data-id="${k}" aria-pressed="${k===db[key]}"><i></i>${label(48+palette.indexOf(k))}${k===db[key]?icon('check'):''}</button>`).join('')}</div></div>`;
  }
  return `<div class="paletteBox">${group('theme',words[0])}${group('accent',words[1])}</div>`;
 }
@@ -23,13 +70,37 @@ function remoteImage(raw,width=340){
  return raw;
 }
 function themeChange(key,id){
- db[key]=id;document.documentElement.dataset[key]=id;
+ db[key]=id;applyColors();
+ const color=colorOf(key);
+ const picker=$('[data-color="'+key+'"]'),text=$('[data-color-text="'+key+'"]');
+ if(picker)picker.value=color;
+ if(text){text.value=color;text.removeAttribute('aria-invalid');}
  document.querySelectorAll('.swatch[data-act="'+key+'"]').forEach(b=>{
   b.setAttribute('aria-pressed',b.dataset.id===id);b.querySelector('svg')?.remove();
   if(b.dataset.id===id)b.insertAdjacentHTML('beforeend',icon('check'));
  });
  if(db.setupDone)return call('preference',{id:key,value:id});
 }
+document.addEventListener('input',e=>{
+ const t=e.target,key=t.dataset.color||t.dataset.colorText;
+ if(!key)return;
+ const hex=parseColor(t.value);
+ t.setAttribute('aria-invalid',!hex);
+ if(!hex)return;
+ db[key]=hex;applyColors();
+ if(t.dataset.color)$('[data-color-text="'+key+'"]').value=hex;
+ else $('[data-color="'+key+'"]').value=hex;
+});
+document.addEventListener('change',e=>{
+ const t=e.target,key=t.dataset.color||t.dataset.colorText;
+ if(!key)return;
+ const color=parseColor(t.value);
+ if(!color){t.value=colorOf(key);t.removeAttribute('aria-invalid');}
+ themeChange(key,color||db[key]).catch(error);
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&e.target.dataset.colorText)e.target.blur();
+});
 function repairNote(id){
  if(!state.repairPath||id&&id!=='294100')return '';
  return `<div class="notice between wrap"><div class="grow"><b>RimWorld · ${label(82)}</b>${pathBox(root('294100'))}</div>${btn('repair',label(30),'folder-cog','compact','294100')}</div>`;

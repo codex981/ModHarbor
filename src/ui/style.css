@@ -327,3 +327,31 @@ html[data-accent] .sourcePath{padding:10px 13px;border-radius:12px;background:va
 .sourcePath bdi{color:var(--accent);font-weight:600}
 .onboard .primary{position:sticky;bottom:8px;min-height:44px}
 [hidden]{display:none!important}
+
+.colorFields{display:flex;align-items:center;gap:7px}
+.colorFields input[type=color]{height:36px;width:44px;border:1px solid var(--line);cursor:pointer;padding:3px;border-radius:9px}
+.colorFields input[type=color]::-webkit-color-swatch{border:0;border-radius:4px}
+.colorFields input[type=text]{width:144px;height:36px;font:14px Consolas,monospace;padding:0 8px;letter-spacing:.3px}
+.colorFields input[aria-invalid=true]{outline:2px solid var(--red)}
+.palette .themes{flex-basis:100%}
+html[data-accent] .primary,html[data-accent] .brand .mark{background:var(--action);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge)}
+html[data-accent] .primary:hover{background:var(--action);filter:brightness(1.07);border-color:var(--fg)}
+html[data-accent] button.removeRecords{background:#441822;color:#ffbcc6;border:1px solid #b64155;min-width:38px}
+html[data-accent] button.removeRecords:hover{background:#b7213c;color:white;border-color:#ff9dac}
+.folderAlert{padding:14px 17px;background:color-mix(in srgb,var(--panel),#ffab20 10%);border:1px solid #bb893e;border-inline-start:4px solid #ffb339;border-radius:13px;margin-block:14px;gap:12px}
+.folderAlert b,.pathWarning,.folderAlert>svg{color:#ffd58c}
+.folderAlert .path{margin:3px 0;overflow-wrap:anywhere}
+.pathWarning{display:block;line-height:1.5;white-space:normal;margin-top:4px}
+.localInfo .thumb{width:96px;height:96px}
+.bulk{gap:10px}
+.bulk .actions{flex-wrap:wrap}
+html.bright{color-scheme:light}
+html.bright :is(button,nav button,.hero h2,.gamebody h3,.path,.details,input,select,textarea,.row,.panel,.revision h3,.brand,.notice,.entry,.version){color:var(--fg)}
+html.bright :is(.path,.thumb,.details,.badge,.notice,.revision,.account){background:var(--lift)}
+html.bright :is(.folderAlert b,.pathWarning,.folderAlert>svg,.warn,.badge.new){color:#582d00}
+html.bright :is(.badge.bad,.red,.error){color:var(--red)}
+html.bright :is(.cover,.cover button,.shopCard .pickLabel){color:white}
+html.bright :is(nav button.active,.secondary,.badge.good){color:var(--accent)}
+html.bright .palette .swatch[data-theme]{color:var(--fg);--fg:#f1f5fc}
+html.bright :is(.sidebottom,.toolbar,.gamebody) small{color:var(--weak)}
+@media(min-width:1000px){.paletteBox{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.palette{align-content:start}.palette .swatch{padding-inline:8px}}

@@ -20,6 +20,7 @@ mod commands;
 mod downloads;
 mod files;
 mod library;
+mod matching;
 mod scan;
 mod steam;
 mod ui;
@@ -91,7 +92,7 @@ fn toggle(v: &mut Value, key: &str, on: bool) {
     }
 }
 fn initial() -> Value {
-    json!({"games":{},"mods":{},"history":[],"restorePoints":[],"queue":[],"hidden":[],"pinned":[],"defaultPaths":[],"lists":[],"language":ui::locale(),"theme":"black","accent":"violet","pictures":"full","alerts":true,"compatibility":true,"findGames":true,"checkOnStart":false,"lite":false,"offline":false,"autoApp":false,"autoMods":false,"hoverSelect":false,"setupDone":false,"lastCheck":0})
+    json!({"games":{},"mods":{},"history":[],"restorePoints":[],"queue":[],"hidden":[],"pinned":[],"defaultPaths":[],"lists":[],"language":ui::locale(),"theme":"black","accent":"violet","pictures":"full","alerts":true,"compatibility":true,"findGames":true,"checkOnStart":false,"lite":false,"offline":false,"autoApp":false,"autoMods":false,"setupDone":false,"lastCheck":0})
 }
 #[derive(Default)]
 struct State {
@@ -111,6 +112,7 @@ struct State {
     paused: bool,
     running: bool,
     checking: bool,
+    matching: bool,
     signed: bool,
     syncing: bool,
     login: Option<Arc<Notify>>,
@@ -140,7 +142,9 @@ impl State {
                 {
                     continue;
                 }
-                db[key] = val.clone();
+                if key != "hoverSelect" {
+                    db[key] = val.clone();
+                }
             }
             if ui::languages()[s(&db, "language")].is_null() {
                 db["language"] = json!(ui::locale())
@@ -184,7 +188,7 @@ impl State {
         Ok(())
     }
     fn snapshot(&self) -> Value {
-        json!({"data":self.db,"running":self.running,"paused":self.paused,"checking":self.checking,"phase":self.phase,"transfer":self.transfer,"alerts":self.alerts,"covers":self.covers.keys().collect::<Vec<_>>(),"signed":self.signed,"subscriptions":self.subscriptions.values().collect::<Vec<_>>(),"stagedUpdate":self.staged,"syncing":self.syncing,"cloudVisible":!self.db["cloud"].is_null(),"languages":ui::languages(),"suggested":self.suggested,"workshops":self.verified(),"destinations":self.destinations(),"version":VERSION,"ready":true})
+        json!({"data":self.db,"running":self.running,"paused":self.paused,"checking":self.checking,"matching":self.matching,"phase":self.phase,"transfer":self.transfer,"alerts":self.alerts,"covers":self.covers.keys().collect::<Vec<_>>(),"signed":self.signed,"subscriptions":self.subscriptions.values().collect::<Vec<_>>(),"stagedUpdate":self.staged,"syncing":self.syncing,"cloudVisible":!self.db["cloud"].is_null(),"languages":ui::languages(),"suggested":self.suggested,"workshops":self.verified(),"destinations":self.destinations(),"version":VERSION,"ready":true})
     }
 }
 enum Message {

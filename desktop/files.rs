@@ -16,7 +16,7 @@ fn index(path: &Path, app: &str) -> PathBuf {
         .join(".modharbor")
         .join(format!("{app}-{hash}.json"))
 }
-fn fingerprint(path: &Path) -> Result<(String, u64, Vec<String>)> {
+pub fn fingerprint(path: &Path) -> Result<(String, u64, Vec<String>)> {
     let mut todo = vec![(path.to_owned(), 0)];
     let mut files = vec![];
     while let Some((p, depth)) = todo.pop() {
@@ -62,15 +62,283 @@ fn fingerprint(path: &Path) -> Result<(String, u64, Vec<String>)> {
         files.iter().take(250).map(|p| filename(p)).collect(),
     ))
 }
-pub fn evidence(path: &Path, item: &Value, title: &str) -> Value {
-    let (_, size, files) = fingerprint(path).unwrap_or_default();
-    let norm = |v: &str| {
-        v.chars()
-            .filter(|c| c.is_alphanumeric())
-            .flat_map(char::to_lowercase)
-            .collect::<String>()
+pub fn present(m: &Value) -> bool {
+    let p = Path::new(s(m, "path"));
+    if p.is_file() {
+        return scan::ordinary(p);
+    }
+    if !p.is_dir() || !scan::ordinary(p) {
+        return false;
+    }
+    // Empty content directories can remain after Steam removes an item.
+    if m["source"] == "steam" {
+        return dirs(p).any(|f| {
+            !matches!(
+                filename(&f).to_ascii_lowercase().as_str(),
+                "desktop.ini" | "thumbs.db" | ".modharbor"
+            )
+        });
+    }
+    true
+}
+
+pub fn remove_records(st: &mut State, q: &Value) -> Result<usize> {
+    ensure!(flag(q, "approved"), "لم تتوفر بيانات صالحة. حاول مجددًا.");
+    let ids = arr(&q["ids"]);
+    ensure!(!ids.is_empty());
+    let mut keys = HashSet::new();
+    for key in ids {
+        let id = key.as_str().ok_or_else(|| anyhow!("رقم Steam غير صالح."))?;
+        let m = &st.db["mods"][id];
+        ensure!(
+            m.is_object()
+                && !flag(m, "dismissed")
+                && (s(q, "id").is_empty() || m["local"]["app"] == q["id"])
+        );
+        ensure!(
+            !arr(&st.db["queue"]).iter().any(|j| j["item"]["id"] == id),
+            "انتظر اكتمال التنزيل."
+        );
+        ensure!(
+            !flag(q, "missingOnly") || !present(m),
+            "لم تتوفر بيانات صالحة. حاول مجددًا."
+        );
+        keys.insert(id);
+    }
+    for &key in &keys {
+        if present(&st.db["mods"][key]) {
+            // Retain managed ownership for an explicit restore. Do not touch files or subscriptions.
+            st.db["mods"][key]["dismissed"] = json!(true);
+            st.db["mods"][key]["update"] = json!(false);
+        } else {
+            st.db["mods"].as_object_mut().unwrap().remove(key);
+            toggle(&mut st.db["pinned"], key, false);
+            if st.subscriptions.get(key).is_some_and(|m| !present(m)) {
+                st.subscriptions.remove(key);
+            }
+        }
+        st.previews.remove(key);
+    }
+    st.status();
+    Ok(keys.len())
+}
+
+fn metadata_file(root: &Path, relative: &str) -> Option<PathBuf> {
+    if !relative.split(['\\', '/']).all(safe_name) {
+        return None;
+    }
+    let mut p = root.to_owned();
+    for part in relative.split(['\\', '/']) {
+        p.push(part);
+        if !scan::ordinary(&p) {
+            return None;
+        }
+    }
+    p.is_file().then_some(p)
+}
+fn image_path(path: &Path, name: &str) -> Option<PathBuf> {
+    let base = if path.is_file() {
+        if !name.starts_with(&format!("{}.", path.file_stem()?.to_str()?)) {
+            return None;
+        }
+        path.parent()?
+    } else {
+        path
     };
-    json!({"item":item,"name":norm(title)==norm(s(item,"title")),"file":files.iter().any(|n|n.eq_ignore_ascii_case(s(item,"fileName"))),"size":size!=0&&size==num(item,"size")})
+    if !scan::ordinary(base)
+        || !["png", "jpg", "jpeg", "webp", "gif", "bmp"]
+            .contains(&name.rsplit('.').next()?.to_lowercase().as_str())
+    {
+        return None;
+    }
+    let file = metadata_file(base, name)?;
+    (file.metadata().ok()?.len() <= 12 * 1024 * 1024).then_some(file)
+}
+pub fn thumbnail(st: &State, id: &str) -> Option<(&'static str, Vec<u8>)> {
+    let m = &st.db["mods"][id];
+    if flag(m, "missing") || flag(m, "dismissed") {
+        return None;
+    }
+    let p = image_path(Path::new(s(m, "path")), s(&m["local"], "art"))?;
+    let mut buf = Vec::new();
+    fs::File::open(p)
+        .ok()?
+        .take(12 * 1024 * 1024 + 1)
+        .read_to_end(&mut buf)
+        .ok()?;
+    if buf.len() > 12 * 1024 * 1024 {
+        return None;
+    }
+    let mime = if buf.starts_with(b"\x89PNG\r\n\x1a\n") {
+        "image/png"
+    } else if buf.starts_with(b"\xff\xd8\xff") {
+        "image/jpeg"
+    } else if buf.starts_with(b"GIF8") {
+        "image/gif"
+    } else if buf.starts_with(b"BM") {
+        "image/bmp"
+    } else if buf.starts_with(b"RIFF") && buf.get(8..12) == Some(b"WEBP") {
+        "image/webp"
+    } else {
+        return None;
+    };
+    Some((mime, buf))
+}
+fn attr(v: &Value, keys: &[&str]) -> Option<String> {
+    for key in keys {
+        if let Some((_, value)) = obj(v).iter().find(|(k, _)| k.eq_ignore_ascii_case(key)) {
+            let t = match value {
+                Value::String(t) => t.trim().to_owned(),
+                Value::Number(n) => n.to_string(),
+                _ => continue,
+            };
+            if !t.is_empty() && t.len() < 768 {
+                return Some(t);
+            }
+        }
+    }
+    None
+}
+fn read_info(p: &Path) -> Value {
+    static TAG: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#"(?im)(?:^|\n|<)\s*(publishedfileid|workshopid|steamworkshopid|remotefileid|remote_file_id|steamidworkshop|displayname|title|name|modversion|version|preview|thumbnail|icon|picture)\s*(?:>|[:=])\s*["']?([^"'<\r\n]{1,255})"#).unwrap()
+    });
+    let mut data = json!({});
+    let mut paths = vec![];
+    if p.is_file() {
+        if p.extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("mod"))
+        {
+            paths.push(p.to_owned())
+        }
+        for ext in ["json", "ini", "xml"] {
+            paths.push(p.with_extension(ext))
+        }
+    } else {
+        for name in [
+            "About/PublishedFileId.txt",
+            "PublishedFileId.txt",
+            "WorkshopId.txt",
+            "project.json",
+            "manifest.json",
+            "modinfo.json",
+            "mod.json",
+            "info.json",
+            "metadata.json",
+            "About/About.xml",
+            "ModInfo.xml",
+            "mod.xml",
+            "descriptor.mod",
+            "mod.info",
+            "mod.ini",
+            "modinfo.ini",
+            "package.json",
+        ] {
+            if let Some(path) = metadata_file(p, name) {
+                paths.push(path)
+            }
+        }
+    }
+    for path in paths {
+        let Some(raw) = bounded(&path, 1024 * 1024) else {
+            continue;
+        };
+        let text = raw.trim_start_matches('\u{feff}').trim();
+        if valid(text) && path.extension().is_some_and(|ext| ext == "txt") {
+            data["workshopId"] = json!(text);
+            continue;
+        }
+        let doc = serde_json::from_str::<Value>(text).unwrap_or_else(|_| {
+            let mut v = json!({});
+            for cap in TAG.captures_iter(text) {
+                v[cap[1].to_lowercase()] = json!(cap[2].trim())
+            }
+            v
+        });
+        for (key, names) in [
+            (
+                "workshopId",
+                &[
+                    "workshopid",
+                    "workshop_id",
+                    "publishedfileid",
+                    "published_file_id",
+                    "steamworkshopid",
+                    "steam_workshop_id",
+                    "remotefileid",
+                    "remote_file_id",
+                    "steamidworkshop",
+                ][..],
+            ),
+            ("title", &["title", "displayname", "name"][..]),
+            (
+                "version",
+                &["modversion", "version", "versionnumber", "mod_version"][..],
+            ),
+            (
+                "art",
+                &[
+                    "preview",
+                    "previewfile",
+                    "preview_image",
+                    "thumbnail",
+                    "image",
+                    "icon",
+                    "picture",
+                ][..],
+            ),
+        ] {
+            if !data[key].is_null() {
+                continue;
+            }
+            if let Some(t) = attr(&doc, names).or_else(|| attr(&doc["mod"], names)) {
+                if key == "workshopId" && !valid(&t) {
+                    continue;
+                }
+                if key == "version" && t.len() > 80 {
+                    continue;
+                }
+                if key == "art" && image_path(p, &t).is_none() {
+                    continue;
+                }
+                data[key] = json!(t);
+            }
+        }
+    }
+    if data["art"].is_null() {
+        let stems = if p.is_file() {
+            vec![p.file_stem().and_then(|s| s.to_str()).unwrap_or("")]
+        } else {
+            vec![
+                "preview",
+                "About/Preview",
+                "thumbnail",
+                "cover",
+                "icon",
+                "image",
+                "thumb",
+                "poster",
+            ]
+        };
+        'art: for base in stems {
+            for ext in ["png", "jpg", "jpeg", "webp", "gif", "bmp"] {
+                let name = format!("{base}.{ext}");
+                if image_path(p, &name).is_some() {
+                    data["art"] = json!(name);
+                    break 'art;
+                }
+            }
+        }
+    }
+    data
+}
+pub fn decorate(p: &Path, item: &mut Value) {
+    let data = read_info(p);
+    for key in ["art", "version", "title"] {
+        if !data[key].is_null() && (key != "title" || s(item, "title").starts_with("Workshop #")) {
+            item[key] = data[key].clone()
+        }
+    }
 }
 fn identity(p: &Path, app: &str) -> Option<Value> {
     let f = index(p, app);
@@ -92,53 +360,38 @@ fn identity(p: &Path, app: &str) -> Option<Value> {
     )
 }
 fn external(p: &Path, app: &str) -> Value {
-    if let Some(item) = identity(p, app) {
-        return item;
+    let mut item = identity(p, app).unwrap_or_else(|| json!({"app":app,"time":0}));
+    let info = read_info(p);
+    for key in ["title", "version", "art"] {
+        if !info[key].is_null() {
+            item[key] = info[key].clone()
+        }
     }
-    static MID: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"(?i)(?:publishedfileid|workshopid|remotefileid|steamidworkshop)["\s:=<>]+([0-9]{1,20})"#).unwrap()
-    });
-    static TITLE: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"(?i)(?:^|<|")\s*(?:title|name|displayname)["\s:=<>]+([^"<\r\n]{1,220})"#)
-            .unwrap()
-    });
-    let mut id = filename(p);
-    let mut title = id.clone();
-    for f in [
-        "About/PublishedFileId.txt",
-        "PublishedFileId.txt",
-        "WorkshopId.txt",
-        "project.json",
-        "manifest.json",
-        "modinfo.json",
-        "mod.json",
-        "info.json",
-        "metadata.json",
-        "About/About.xml",
-        "ModInfo.xml",
-        "mod.xml",
-        "descriptor.mod",
-        "mod.info",
-        "mod.ini",
-        "modinfo.ini",
-    ] {
-        let Some(text) = bounded(&p.join(f), 524288) else {
-            continue;
+    if s(&item, "title").is_empty() {
+        item["title"] = json!(if p.is_file() {
+            p.file_stem()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned()
+        } else {
+            filename(p)
+        });
+    }
+    if !valid(s(&item, "id")) {
+        item["id"] = if valid(s(&info, "workshopId")) {
+            info["workshopId"].clone()
+        } else if valid(&filename(p)) {
+            json!(filename(p))
+        } else {
+            json!(key(app, p))
         };
-        if valid(text.trim()) {
-            id = text.trim().into()
-        }
-        if let Some(c) = MID.captures(&text) {
-            id = c[1].into()
-        }
-        if let Some(c) = TITLE.captures(&text) {
-            title = c[1].trim().into()
-        }
     }
-    if !valid(&id) {
-        id = key(app, p)
+    if let Ok((digest, size, files)) = fingerprint(p) {
+        item["size"] = json!(size);
+        item["signature"] = json!(digest);
+        item["fileCount"] = json!(files.len());
     }
-    json!({"id":id,"title":title,"app":app,"size":if p.is_file(){p.metadata().map(|f|f.len()).unwrap_or(0)}else{0},"time":0})
+    item
 }
 pub fn transfer(st: &mut State, path: &Path) -> Result<usize> {
     let mut n = 0;
@@ -174,7 +427,12 @@ pub fn transfer(st: &mut State, path: &Path) -> Result<usize> {
 }
 pub fn write_index(st: &State, id: &str) -> Result<()> {
     let m = &st.db["mods"][id];
-    ensure!(valid(id) && m["source"] != "steam");
+    let workshop = if valid(s(m, "approvedId")) {
+        s(m, "approvedId")
+    } else {
+        id
+    };
+    ensure!(valid(workshop) && m["source"] != "steam");
     let p = Path::new(s(m, "path"));
     let app = s(&m["local"], "app");
     ensure!(app_id(app) && scan::ordinary(p));
@@ -182,7 +440,9 @@ pub fn write_index(st: &State, id: &str) -> Result<()> {
     let folder = file.parent().unwrap();
     valid_root(folder, &st.home)?;
     fs::create_dir_all(folder)?;
-    let rec = json!({"schema":1,"game":st.db["games"][app]["name"],"name":filename(p),"item":m["local"],"signature":fingerprint(p)?.0});
+    let mut portable = m["local"].clone();
+    portable["id"] = json!(workshop);
+    let rec = json!({"schema":1,"game":st.db["games"][app]["name"],"name":filename(p),"item":portable,"signature":fingerprint(p)?.0});
     let tmp = folder.join(unique());
     serde_json::to_writer(fs::File::create_new(&tmp)?, &rec)?;
     fs::rename(tmp, file)?;
@@ -196,13 +456,33 @@ impl State {
             return Ok(0);
         }
         let mut count = 0;
-        let known: HashSet<_> = obj(&self.db["mods"])
-            .values()
-            .map(|m| s(m, "path").to_lowercase())
+        let known: HashMap<_, _> = obj(&self.db["mods"])
+            .iter()
+            .filter(|(_, m)| m["local"]["app"] == app)
+            .map(|(k, m)| (s(m, "path").to_lowercase(), k.clone()))
             .collect();
         for p in dirs(&root).take(50000) {
             let name = filename(&p).to_lowercase();
-            if name.starts_with('.') || known.contains(&p.to_string_lossy().to_lowercase()) {
+            if name.starts_with('.') {
+                continue;
+            }
+            if let Some(old_id) = known.get(&p.to_string_lossy().to_lowercase()) {
+                let m = &mut self.db["mods"][old_id];
+                if m["source"] == "manual" && !flag(m, "dismissed") {
+                    let mut i = external(&p, app);
+                    if valid(old_id) || m["approvedId"].is_string() {
+                        i["id"] = json!(old_id);
+                        i["image"] = m["local"]["image"].clone();
+                    } else if valid(s(&i, "id")) {
+                        m["hint"] = i["id"].clone();
+                        i["id"] = json!(old_id);
+                    }
+                    if i["signature"] != m["local"]["signature"] {
+                        m["recommendation"] = Value::Null;
+                    }
+                    i["id"] = json!(old_id);
+                    m["local"] = i;
+                }
                 continue;
             }
             if p.is_file()
@@ -247,12 +527,16 @@ impl State {
             {
                 continue;
             }
-            let item = external(&p, app);
-            let id = s(&item, "id").to_owned();
+            let mut item = external(&p, app);
+            let mut id = s(&item, "id").to_owned();
+            let mut hint = Value::Null;
             if !self.db["mods"][&id].is_null() {
-                continue;
+                hint = json!(id);
+                id = key(app, &p);
+                item["id"] = json!(id);
             }
-            self.db["mods"][&id] = json!({"local":item,"path":p,"source":"manual","added":now()});
+            self.db["mods"][&id] =
+                json!({"local":item,"path":p,"hint":hint,"source":"manual","added":now()});
             count += 1
         }
         Ok(count)

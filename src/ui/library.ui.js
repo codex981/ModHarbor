@@ -1,4 +1,6 @@
 "use strict";
+let removeRequest;
+const missingRows=game=>mods.filter(m=>m.missing&&!db.hidden.includes(m.local.app)&&(!game||m.local.app===game));
 let subTab='account',listKey='',selected=new Map(),syncError=false,syncCount='';
 const numeric=i=>/^[1-9]\d*$/.test(i);
 function selections(src){
@@ -6,8 +8,8 @@ function selections(src){
   return selected.get(src);
 }
 function box(src,id){
-  if(!numeric(id))return '';
-  return `<input type="checkbox" aria-label="تحديد المود" data-pick="${html(src)}" value="${id}" ${selections(src).has(id)?'checked':''}>`;
+  if(src!=='library'&&!numeric(id))return '';
+  return `<input type="checkbox" aria-label="تحديد المود" data-pick="${html(src)}" value="${html(id)}" ${selections(src).has(id)?'checked':''}>`;
 }
 function activeSource(){
   return current==='subs'?(subTab==='lists'?listKey:subTab):current==='shop'?'shop':'library';
@@ -26,14 +28,19 @@ function itemStatus(i){
 function selectionTools(){
   const src=activeSource(),set=selections(src);
   if(!src)return '';
-  const available=sourceItems().filter(i=>numeric(i.id));
+  const available=sourceItems().filter(i=>src==='library'||numeric(i.id));
+  if(src==='library'){
+    const visible=new Set(available.map(i=>i.id));
+    for(const id of set)if(!visible.has(id))set.delete(id);
+  }
+  const shareable=src!=='library'||!set.size||[...set].every(numeric);
   if(!available.length&&!set.size)return '';
   const all=available.length>0&&available.every(i=>set.has(i.id));
   return `<div class="bulk between wrap"><div class="actions">
    ${btn('toggleAll',all?'إلغاء تحديد الظاهر':current==='shop'?'تحديد الصفحة':'تحديد الكل','check-check','flat compact')}
    <span class="small" dir="ltr">${set.size} / ${available.length}</span>${set.size?btn('unselect','','x','','','مسح التحديد'):''}</div>
-   <div class="actions wrap">${set.size?btn('shareOpen',label(12),'upload','compact',src):''}${btn('listName','حفظ القائمة','folder-plus','compact')}
-   ${!db.offline?btn('batchAsk','تنزيل المحدد','download','compact primary'):badge('وضع محلي')}</div></div>`;
+   <div class="actions wrap">${src==='library'&&set.size?btn('removeAsk',words[8]+' · '+set.size,'trash-2','compact removeRecords'):''}${shareable&&set.size?btn('shareOpen',label(12),'upload','compact',src):''}${shareable?btn('listName','حفظ القائمة','folder-plus','compact'):''}
+   ${!shareable?'':!db.offline?btn('batchAsk','تنزيل المحدد','download','compact primary'):badge('وضع محلي')}</div></div>`;
 }
 function updateBoxes(){
   for(const x of document.querySelectorAll('[data-pick]')){
@@ -81,7 +88,7 @@ function accountPage(){
     <div id="selection">${selectionTools()}</div><div id="rows" class="col list">${accountRows()}</div>`;
 }
 function libraryFiltered(){
-  return mods.filter(m=>filter(m.local)&&(!status||m.source===status||(status==='update'&&m.update)||(status==='missing'&&m.missing)));
+  return mods.filter(m=>filter(m.local)&&(status==='missing'?m.missing:!m.missing&&(!status||m.source===status||(status==='update'&&m.update))));
 }
 function languagePanel(){
   return panel('globe','لغة الواجهة','تُحفظ اللغة على هذا الجهاز وتعمل دون اتصال.',`<select id="language" dir="auto" aria-label="Language">${Object.entries(state.languages).map(([key,name])=>option(key,db.language==='ar'?new Intl.DisplayNames(['ar'],{type:'language'}).of(key):name,db.language)).join('')}</select>`);
@@ -96,8 +103,23 @@ async function listsAction(action,id){
     case 'subTab':subTab=id;go('subs');break;
     case 'sync':if(!state.syncing){syncCount='';syncError=false;await call(action);}break;
     case 'toggleAll':{
-      const items=sourceItems().filter(i=>numeric(i.id)),all=items.every(i=>set.has(i.id));
+      const items=sourceItems().filter(i=>src==='library'||numeric(i.id)),all=items.every(i=>set.has(i.id));
       items.forEach(i=>all?set.delete(i.id):set.add(i.id));updateBoxes();break;
+    }
+    case 'missingRows':selected.delete('library');go('library',app||'*',status==='missing'?'':'missing');break;
+    case 'restoreMods':await call(action,{id:app});break;
+    case 'removeAsk':case 'removeMissing':{
+      const ids=action==='removeMissing'?missingRows(app).map(m=>m.local.id):chosen();
+      const missingOnly=ids.every(k=>db.mods[k]?.missing);
+      removeRequest={id:app,ids,missingOnly,approved:true};
+      dialog(words[8],`<h3>${html(app?nameOf(app):'كل الألعاب')} · ${ids.length}</h3>
+        <div class="scroll col">${ids.slice(0,5).map(k=>`<bdi class="clip">${html(db.mods[k]?.local.title)}</bdi>`).join('')}${ids.length>5?'…':''}</div>
+        <p>${words[9]}</p>`,btn('removeMods',words[8],'trash-2','removeRecords'));break;
+    }
+    case 'removeMods':{
+      if(!removeRequest)return;
+      const n=await call(action,removeRequest);removeRequest=null;
+      set.clear();popup.close();if(status==='missing'&&!missingRows(app).length)status='';render();toast(words[8]+' · '+n);break;
     }
     case 'unselect':set.clear();updateBoxes();break;
     case 'listName':dialog('حفظ القائمة',`<p>${chosen().length} مود · سيُحفظ الاسم والرقم واللعبة وتاريخ الإصدار للتصفح دون اتصال. لا يشمل ذلك ملفات المود.</p>

@@ -7,7 +7,12 @@
   "سيُنشأ عند التثبيت",
   "رفض Windows طلب الصلاحية",
   "تعذّر الاتصال بأداة الفحص",
-  "توقفت أداة الفحص قبل الاكتمال"
+  "توقفت أداة الفحص قبل الاكتمال",
+  "إزالة من المكتبة",
+  "ستبقى الملفات واشتراكات Steam وسجل التنزيل دون تغيير.",
+  "ربط مقترح",
+  "إظهار العناصر المستبعدة",
+  "لم يتم تحديد مجلد المودات بعد"
  ],
  "en": [
   "Background",
@@ -17,7 +22,12 @@
   "Created on installation",
   "Windows elevation declined",
   "Could not connect to scanner",
-  "Scanner stopped unexpectedly"
+  "Scanner stopped unexpectedly",
+  "Remove from library",
+  "Files, Steam subscriptions and download history will be kept.",
+  "Suggested match",
+  "Restore hidden entries",
+  "No mod folder selected yet"
  ],
  "ru": [
   "Фон",
@@ -27,7 +37,12 @@
   "Будет создана при установке",
   "В повышении прав отказано",
   "Нет связи со сканером",
-  "Сканер остановлен до завершения"
+  "Сканер остановлен до завершения",
+  "Убрать из библиотеки",
+  "Файлы, подписки Steam и история загрузок сохранятся.",
+  "Возможное совпадение",
+  "Вернуть скрытые записи",
+  "Папка модов ещё не выбрана"
  ],
  "tr": [
   "Arka plan",
@@ -37,7 +52,12 @@
   "Kurulumda oluşturulur",
   "Yönetici izni reddedildi",
   "Tarayıcıya bağlanılamadı",
-  "Tarama erken durdu"
+  "Tarama erken durdu",
+  "Kitaplıktan kaldır",
+  "Dosyalar, Steam abonelikleri ve indirme geçmişi korunur.",
+  "Önerilen eşleşme",
+  "Gizlenenleri geri getir",
+  "Mod klasörü henüz seçilmedi"
  ],
  "de": [
   "Hintergrund",
@@ -47,7 +67,12 @@
   "Wird bei der Installation erstellt",
   "Administratorrechte abgelehnt",
   "Scanner nicht erreichbar",
-  "Scan vorzeitig beendet"
+  "Scan vorzeitig beendet",
+  "Aus Bibliothek entfernen",
+  "Dateien, Steam-Abos und Downloadverlauf bleiben erhalten.",
+  "Möglicher Treffer",
+  "Ausgeblendete wiederherstellen",
+  "Noch kein Mod-Ordner ausgewählt"
  ],
  "fr": [
   "Arrière-plan",
@@ -57,7 +82,12 @@
   "Créé à l’installation",
   "Élévation refusée",
   "Scanner inaccessible",
-  "Analyse interrompue"
+  "Analyse interrompue",
+  "Retirer de la bibliothèque",
+  "Fichiers, abonnements Steam et historique sont conservés.",
+  "Correspondance proposée",
+  "Rétablir les éléments masqués",
+  "Aucun dossier de mods sélectionné"
  ],
  "es": [
   "Fondo",
@@ -67,7 +97,12 @@
   "Se creará al instalar",
   "Permiso de administrador denegado",
   "Sin conexión con el escáner",
-  "Análisis interrumpido"
+  "Análisis interrumpido",
+  "Quitar de la biblioteca",
+  "Se conservarán los archivos, las suscripciones de Steam y el historial.",
+  "Coincidencia sugerida",
+  "Mostrar ocultos",
+  "Aún no se ha elegido una carpeta para los mods"
  ],
  "pt": [
   "Fundo",
@@ -77,7 +112,12 @@
   "Criada ao instalar",
   "Permissão de administrador negada",
   "Não foi possível conectar ao scanner",
-  "Análise interrompida"
+  "Análise interrompida",
+  "Remover da biblioteca",
+  "Os arquivos, as assinaturas Steam e o histórico serão mantidos.",
+  "Correspondência sugerida",
+  "Restaurar ocultos",
+  "Pasta de mods ainda não selecionada"
  ],
  "it": [
   "Sfondo",
@@ -87,7 +127,12 @@
   "Creata durante l’installazione",
   "Permessi di amministratore negati",
   "Scanner non raggiungibile",
-  "Scansione interrotta"
+  "Scansione interrotta",
+  "Rimuovi dalla libreria",
+  "File, iscrizioni Steam e cronologia resteranno invariati.",
+  "Possibile corrispondenza",
+  "Ripristina nascosti",
+  "Cartella delle mod non selezionata"
  ],
  "zh": [
   "背景",
@@ -97,7 +142,12 @@
   "安装时创建",
   "管理员权限请求被拒绝",
   "无法连接扫描程序",
-  "扫描意外中止"
+  "扫描意外中止",
+  "从库中移除",
+  "保留文件、Steam 订阅和下载记录。",
+  "建议匹配",
+  "恢复隐藏项目",
+  "尚未选择模组文件夹"
  ],
  "ja": [
   "背景",
@@ -107,7 +157,12 @@
   "インストール時に作成",
   "管理者権限が拒否されました",
   "スキャナーに接続できません",
-  "スキャンが中断されました"
+  "スキャンが中断されました",
+  "ライブラリから削除",
+  "ファイル、Steam のサブスクリプションと履歴は保持されます。",
+  "一致候補",
+  "非表示の項目を戻す",
+  "Mod フォルダーが未選択です"
  ],
  "ko": [
   "배경",
@@ -117,7 +172,12 @@
   "설치 시 생성",
   "관리자 권한이 거부되었습니다",
   "스캐너에 연결할 수 없습니다",
-  "검색이 중단되었습니다"
+  "검색이 중단되었습니다",
+  "라이브러리에서 제거",
+  "파일, Steam 구독 및 다운로드 기록은 유지됩니다.",
+  "추천 항목",
+  "숨긴 항목 복원",
+  "모드 폴더를 선택하지 않았습니다"
  ],
  "hi": [
   "पृष्ठभूमि",
@@ -127,7 +187,12 @@
   "इंस्टॉल करते समय बनेगा",
   "व्यवस्थापक अनुमति अस्वीकृत",
   "स्कैनर से संपर्क नहीं हुआ",
-  "स्कैन बीच में रुक गया"
+  "स्कैन बीच में रुक गया",
+  "लाइब्रेरी से हटाएँ",
+  "फ़ाइलें, Steam सदस्यताएँ और डाउनलोड इतिहास सुरक्षित रहेंगे।",
+  "संभावित मिलान",
+  "छिपे आइटम वापस लाएँ",
+  "मॉड फ़ोल्डर नहीं चुना गया"
  ],
  "id": [
   "Latar",
@@ -137,7 +202,12 @@
   "Dibuat saat pemasangan",
   "Izin administrator ditolak",
   "Pemindai tidak terhubung",
-  "Pemindaian terhenti"
+  "Pemindaian terhenti",
+  "Hapus dari pustaka",
+  "Berkas, langganan Steam, dan riwayat unduhan tetap ada.",
+  "Saran kecocokan",
+  "Pulihkan yang disembunyikan",
+  "Folder mod belum dipilih"
  ],
  "vi": [
   "Nền",
@@ -147,7 +217,12 @@
   "Tạo khi cài đặt",
   "Quyền quản trị bị từ chối",
   "Không thể kết nối trình quét",
-  "Quá trình quét bị gián đoạn"
+  "Quá trình quét bị gián đoạn",
+  "Gỡ khỏi thư viện",
+  "Giữ lại tệp, đăng ký Steam và lịch sử tải xuống.",
+  "Gợi ý khớp",
+  "Khôi phục mục đã ẩn",
+  "Chưa chọn thư mục mod"
  ],
  "pl": [
   "Tło",
@@ -157,7 +232,12 @@
   "Zostanie utworzony przy instalacji",
   "Odmówiono uprawnień administratora",
   "Brak połączenia ze skanerem",
-  "Skanowanie przerwane"
+  "Skanowanie przerwane",
+  "Usuń z biblioteki",
+  "Pliki, subskrypcje Steam i historia pobierania pozostaną bez zmian.",
+  "Proponowane dopasowanie",
+  "Przywróć ukryte",
+  "Nie wybrano folderu modów"
  ],
  "nl": [
   "Achtergrond",
@@ -167,7 +247,12 @@
   "Wordt bij installatie gemaakt",
   "Beheerdersrechten geweigerd",
   "Geen verbinding met scanner",
-  "Scan onverwacht gestopt"
+  "Scan onverwacht gestopt",
+  "Uit bibliotheek verwijderen",
+  "Bestanden, Steam-abonnementen en downloadgeschiedenis blijven behouden.",
+  "Voorgestelde match",
+  "Verborgen items herstellen",
+  "Nog geen modmap gekozen"
  ],
  "uk": [
   "Фон",
@@ -177,7 +262,12 @@
   "Буде створено під час встановлення",
   "У правах адміністратора відмовлено",
   "Немає зв’язку зі сканером",
-  "Сканування перервано"
+  "Сканування перервано",
+  "Прибрати з бібліотеки",
+  "Файли, підписки Steam та історія завантажень збережуться.",
+  "Можливий збіг",
+  "Повернути приховані",
+  "Папку модів ще не вибрано"
  ],
  "fa": [
   "پس‌زمینه",
@@ -187,7 +277,12 @@
   "هنگام نصب ایجاد می‌شود",
   "دسترسی مدیر رد شد",
   "اتصال به اسکنر ممکن نیست",
-  "اسکن ناتمام ماند"
+  "اسکن ناتمام ماند",
+  "حذف از کتابخانه",
+  "فایل‌ها، اشتراک‌های Steam و سابقه دانلود حفظ می‌شوند.",
+  "تطابق پیشنهادی",
+  "بازیابی موارد پنهان",
+  "پوشه مودها انتخاب نشده است"
  ],
  "th": [
   "พื้นหลัง",
@@ -197,7 +292,12 @@
   "สร้างเมื่อติดตั้ง",
   "ไม่ได้รับสิทธิ์ผู้ดูแลระบบ",
   "เชื่อมต่อเครื่องมือสแกนไม่ได้",
-  "การสแกนหยุดก่อนเสร็จ"
+  "การสแกนหยุดก่อนเสร็จ",
+  "นำออกจากคลัง",
+  "เก็บไฟล์ รายการสมัคร Steam และประวัติการดาวน์โหลดไว้",
+  "รายการที่แนะนำ",
+  "กู้คืนรายการที่ซ่อน",
+  "ยังไม่ได้เลือกโฟลเดอร์ม็อด"
  ],
  "bn": [
   "পটভূমি",
@@ -207,7 +307,12 @@
   "ইনস্টলের সময় তৈরি হবে",
   "প্রশাসকের অনুমতি প্রত্যাখ্যাত",
   "স্ক্যানারে সংযোগ হয়নি",
-  "স্ক্যান অসম্পূর্ণ"
+  "স্ক্যান অসম্পূর্ণ",
+  "লাইব্রেরি থেকে সরান",
+  "ফাইল, Steam সাবস্ক্রিপশন ও ডাউনলোড ইতিহাস থাকবে।",
+  "সম্ভাব্য মিল",
+  "লুকানো আইটেম ফেরান",
+  "মড ফোল্ডার বাছা হয়নি"
  ],
  "he": [
   "רקע",
@@ -217,7 +322,12 @@
   "תיווצר בהתקנה",
   "הרשאת מנהל נדחתה",
   "אין חיבור לסורק",
-  "הסריקה נעצרה"
+  "הסריקה נעצרה",
+  "הסרה מהספרייה",
+  "הקבצים, המינויים ב־Steam והיסטוריית ההורדות יישמרו.",
+  "התאמה מוצעת",
+  "שחזור מוסתרים",
+  "טרם נבחרה תיקיית מודים"
  ],
  "ur": [
   "پس منظر",
@@ -227,7 +337,12 @@
   "انسٹال کے وقت بنے گا",
   "منتظم کی اجازت مسترد ہوئی",
   "اسکینر سے رابطہ نہیں ہوا",
-  "اسکین ادھورا رہ گیا"
+  "اسکین ادھورا رہ گیا",
+  "لائبریری سے ہٹائیں",
+  "فائلیں، Steam سبسکرپشن اور ڈاؤن لوڈ ریکارڈ محفوظ رہیں گے۔",
+  "ممکنہ مماثلت",
+  "پوشیدہ اشیا بحال کریں",
+  "موڈز کا فولڈر منتخب نہیں کیا گیا"
  ],
  "sv": [
   "Bakgrund",
@@ -237,7 +352,12 @@
   "Skapas vid installation",
   "Administratörsbehörighet nekades",
   "Kan inte ansluta till skannern",
-  "Sökningen avbröts"
+  "Sökningen avbröts",
+  "Ta bort från biblioteket",
+  "Filer, Steam-prenumerationer och historik sparas.",
+  "Föreslagen träff",
+  "Återställ dolda poster",
+  "Ingen moddmapp har valts"
  ],
  "cs": [
   "Pozadí",
@@ -247,7 +367,12 @@
   "Vytvoří se při instalaci",
   "Oprávnění správce zamítnuto",
   "Nelze se připojit ke skeneru",
-  "Kontrola byla přerušena"
+  "Kontrola byla přerušena",
+  "Odebrat z knihovny",
+  "Soubory, odběry služby Steam a historie zůstanou zachovány.",
+  "Navržená shoda",
+  "Obnovit skryté",
+  "Složka modů není vybrána"
  ],
  "ro": [
   "Fundal",
@@ -257,7 +382,12 @@
   "Creat la instalare",
   "Drepturi de administrator refuzate",
   "Conectare la scaner eșuată",
-  "Scanare întreruptă"
+  "Scanare întreruptă",
+  "Elimină din bibliotecă",
+  "Fișierele, abonamentele Steam și istoricul se păstrează.",
+  "Potrivire sugerată",
+  "Restabilește elementele ascunse",
+  "Nu ai ales un folder pentru moduri"
  ],
  "el": [
   "Φόντο",
@@ -267,7 +397,12 @@
   "Δημιουργείται στην εγκατάσταση",
   "Απορρίφθηκαν τα δικαιώματα διαχειριστή",
   "Αποτυχία σύνδεσης με τον σαρωτή",
-  "Η σάρωση διακόπηκε"
+  "Η σάρωση διακόπηκε",
+  "Αφαίρεση από βιβλιοθήκη",
+  "Τα αρχεία, οι συνδρομές Steam και το ιστορικό διατηρούνται.",
+  "Προτεινόμενη αντιστοιχία",
+  "Επαναφορά κρυφών",
+  "Δεν επιλέχθηκε φάκελος τροποποιήσεων"
  ],
  "hu": [
   "Háttér",
@@ -277,7 +412,12 @@
   "Telepítéskor jön létre",
   "Rendszergazdai engedély megtagadva",
   "A kereső nem érhető el",
-  "A keresés leállt"
+  "A keresés leállt",
+  "Eltávolítás a könyvtárból",
+  "A fájlok, Steam-feliratkozások és előzmények megmaradnak.",
+  "Javasolt egyezés",
+  "Rejtettek visszaállítása",
+  "Nincs kiválasztva modmappa"
  ],
  "da": [
   "Baggrund",
@@ -287,7 +427,12 @@
   "Oprettes ved installation",
   "Administratoradgang afvist",
   "Ingen forbindelse til scanneren",
-  "Scanning afbrudt"
+  "Scanning afbrudt",
+  "Fjern fra bibliotek",
+  "Filer, Steam-abonnementer og historik bevares.",
+  "Foreslået match",
+  "Gendan skjulte poster",
+  "Ingen modmappe valgt"
  ],
  "fi": [
   "Tausta",
@@ -297,7 +442,12 @@
   "Luodaan asennettaessa",
   "Järjestelmänvalvojan oikeudet evätty",
   "Yhteys skanneriin epäonnistui",
-  "Haku keskeytyi"
+  "Haku keskeytyi",
+  "Poista kirjastosta",
+  "Tiedostot, Steam-tilaukset ja lataushistoria säilyvät.",
+  "Ehdotettu vastine",
+  "Palauta piilotetut",
+  "Modikansiota ei ole valittu"
  ],
  "no": [
   "Bakgrunn",
@@ -307,7 +457,12 @@
   "Opprettes ved installasjon",
   "Administratortilgang avvist",
   "Ingen kontakt med skanneren",
-  "Søket ble avbrutt"
+  "Søket ble avbrutt",
+  "Fjern fra biblioteket",
+  "Filer, Steam-abonnementer og historikk beholdes.",
+  "Foreslått treff",
+  "Gjenopprett skjulte",
+  "Ingen modmappe valgt"
  ],
  "ms": [
   "Latar belakang",
@@ -317,6 +472,11 @@
   "Dicipta semasa pemasangan",
   "Kebenaran pentadbir ditolak",
   "Gagal menyambung ke pengimbas",
-  "Imbasan terhenti"
+  "Imbasan terhenti",
+  "Buang daripada pustaka",
+  "Fail, langganan Steam dan sejarah muat turun dikekalkan.",
+  "Padanan disyorkan",
+  "Pulihkan yang tersembunyi",
+  "Folder mod belum dipilih"
  ]
 }

@@ -11,7 +11,12 @@ fn draft(db: &mut Value, q: &Value) {
         ("accent", &["harbor", "ocean", "violet", "amber"][..]),
         ("pictures", &["full", "small", "off"][..]),
     ] {
-        if values.contains(&s(q, key)) {
+        let raw = s(q, key);
+        let custom = key != "pictures"
+            && raw.len() == 7
+            && raw.starts_with('#')
+            && raw[1..].bytes().all(|b| b.is_ascii_hexdigit());
+        if custom || values.contains(&raw) {
             db[key] = q[key].clone()
         }
     }
@@ -99,7 +104,11 @@ fn installed(st: &State, id: &str) -> Vec<String> {
     obj(&st.db["mods"])
         .iter()
         .filter(|(k, m)| {
-            valid(k) && includes(id, m) && !arr(&st.db["hidden"]).contains(&m["local"]["app"])
+            valid(k)
+                && !flag(m, "missing")
+                && !flag(m, "dismissed")
+                && includes(id, m)
+                && !arr(&st.db["hidden"]).contains(&m["local"]["app"])
         })
         .map(|(k, _)| k.to_string())
         .collect()
@@ -167,12 +176,22 @@ async fn preview(app: &App, mut ids: Vec<String>) -> Result<Value> {
     app.update(&st)?;
     Ok(json!({"items":rows,"dependencies":deps,"unresolved":unresolved,"skipped":skipped}))
 }
-async fn check(app: &App, id: &str) -> Result<usize> {
+async fn check(app: &Arc<App>, id: &str) -> Result<usize> {
     let ids = {
         let mut st = app.lock();
         st.online()?;
         ensure!(!st.checking, "الفحص جارٍ بالفعل.");
-        st.status();
+        if flag(&st.db, "findGames") && !app.smoke {
+            if let Some(root) = steam_root() {
+                st.detect(&root)
+            }
+        }
+        if id.is_empty() {
+            st.refresh(false)?;
+        } else {
+            st.scan_local(id)?;
+            st.status();
+        }
         st.checking = true;
         app.send(st.snapshot());
         installed(&st, id)
@@ -188,7 +207,9 @@ async fn check(app: &App, id: &str) -> Result<usize> {
             continue;
         }
         if let Some(i) = online.get(key).filter(|i| i["app"] == m["local"]["app"]) {
-            m["local"]["title"] = i["title"].clone();
+            if m["source"] != "manual" || s(&m["local"], "title").starts_with("Workshop #") {
+                m["local"]["title"] = i["title"].clone();
+            }
             m["local"]["image"] = i["image"].clone();
             m["online"] = i.clone();
             m["unavailable"] = json!(false);
@@ -209,6 +230,8 @@ async fn check(app: &App, id: &str) -> Result<usize> {
         app.notice(&mut st, 107, &n.to_string())
     }
     app.update(&st)?;
+    drop(st);
+    crate::matching::recommend(app, id, true);
     Ok(n)
 }
 async fn releases(app: &App) -> Result<Value> {
@@ -376,6 +399,16 @@ pub async fn handle(app: &Arc<App>, q: &Value) -> Result<Value> {
                 app.send(json!({"smoke":true}))
             }
         }
+        "smokeMissing" if app.smoke => {
+            let mut st = app.lock();
+            for n in 1..=226 {
+                let id = n.to_string();
+                let path = st.home.join("missing").join(&id);
+                st.db["mods"][&id] = json!({"local":{"id":id,"app":"431960","title":format!("Entry {n}")},"path":path,"source":"steam"});
+            }
+            st.status();
+            app.update(&st)?;
+        }
         "smokeDone" if app.smoke => {
             if !value {
                 eprintln!("UI error: {}", s(q, "issue"));
@@ -517,43 +550,7 @@ pub async fn handle(app: &Arc<App>, q: &Value) -> Result<Value> {
         }
         "preview" => return preview(app, steam::parse(s(q, "text"))?).await,
         "downloadList" => return preview(app, strings(&q["ids"])).await,
-        "match" => {
-            let m = app.lock().db["mods"][id].clone();
-            ensure!(m["source"] == "manual");
-            let title = s(&m["local"], "title");
-            let term = if s(q, "text").is_empty() {
-                title
-            } else {
-                s(q, "text")
-            };
-            let items = if let Ok(ids) = steam::parse(term) {
-                steam::details(app, &ids)
-                    .await?
-                    .into_values()
-                    .collect::<Vec<_>>()
-            } else {
-                arr(
-                    &steam::browse(app, &json!({"id":m["local"]["app"],"text":term,"page":1}))
-                        .await?["items"],
-                )
-                .to_vec()
-            };
-            let mut rows = vec![];
-            let mut st = app.lock();
-            for i in items.iter().filter(|i| i["app"] == m["local"]["app"]) {
-                st.previews.insert(s(i, "id").into(), i.clone());
-                rows.push(files::evidence(Path::new(s(&m, "path")), i, title))
-            }
-            rows.sort_by_key(|r| {
-                std::cmp::Reverse(
-                    ["name", "size", "file"]
-                        .iter()
-                        .filter(|k| flag(r, k))
-                        .count(),
-                )
-            });
-            return Ok(Value::Array(rows));
-        }
+        "match" => return matching::search(app, id, s(q, "text")).await,
         "import" => {
             if let Some(file) = rfd::AsyncFileDialog::new()
                 .add_filter("TXT", &["txt"])
@@ -679,6 +676,11 @@ pub async fn handle(app: &Arc<App>, q: &Value) -> Result<Value> {
             return Ok(json!(n));
         }
         "retryNow" => app.retry.notify_one(),
+        "scan" | "scanAll" | "applyPath" => {
+            let v = local(app, q)?;
+            matching::recommend(app, id, false);
+            return Ok(v);
+        }
         _ => return local(app, q),
     }
     Ok(Value::Null)
@@ -700,12 +702,23 @@ fn local(app: &App, q: &Value) -> Result<Value> {
                 }
             }
         }
-        "autoApp" | "autoMods" | "hoverSelect" => st.db[action] = json!(value),
+        "autoApp" | "autoMods" => st.db[action] = json!(value),
         "startup" => st.db["checkOnStart"] = json!(value),
         "paths" => {
             st.status();
             app.send(st.snapshot());
             return Ok(result);
+        }
+        "removeMods" => {
+            result = json!(files::remove_records(&mut st, q)?);
+        }
+        "restoreMods" => {
+            for m in st.db["mods"].as_object_mut().unwrap().values_mut() {
+                if includes(id, m) {
+                    m["dismissed"] = json!(false);
+                }
+            }
+            st.status();
         }
         "hide" => {
             ensure!(app_id(id));
@@ -853,27 +866,7 @@ fn local(app: &App, q: &Value) -> Result<Value> {
         }
         "deleteList" => list(&mut st.db["lists"]).retain(|l| l["key"] != id),
         "approveMatch" => {
-            let target = s(q, "target");
-            let mut m = st.db["mods"][id].clone();
-            ensure!(
-                flag(q, "approved")
-                    && valid(target)
-                    && m["source"] == "manual"
-                    && (id == target || st.db["mods"][target].is_null())
-            );
-            let i = st
-                .previews
-                .get(target)
-                .ok_or_else(|| anyhow!("لم تتوفر بيانات صالحة. حاول مجددًا."))?;
-            ensure!(i["app"] == m["local"]["app"]);
-            m["online"] = i.clone();
-            m["local"]["id"] = json!(target);
-            m["local"]["title"] = i["title"].clone();
-            m["local"]["image"] = i["image"].clone();
-            m["unavailable"] = json!(false);
-            st.db["mods"].as_object_mut().unwrap().remove(id);
-            st.db["mods"][target] = m;
-            result = json!(files::write_index(&st, target).is_ok())
+            result = json!(matching::approve(&mut st, id, q)?);
         }
         "writeIndex" => {
             let mut ok = 0;
@@ -1021,5 +1014,64 @@ mod tests {
         let i = json!({"id":"5","app":"1","versions":["1.4"],"requires":["7","5"]});
         assert!(warning(&db, &i));
         assert_eq!(missing(&db, &i), ["7"]);
+    }
+}
+
+#[cfg(test)]
+mod regression {
+    use super::*;
+    #[test]
+    fn empty_workshop_226_missing_not_installed() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut st = State::open(tmp.path().join("profile")).unwrap();
+        game(&mut st.db, "431960", "Wallpaper Engine");
+        let ids = (1..=226).map(|n| n.to_string()).collect::<Vec<_>>();
+        for id in &ids {
+            let p = tmp.path().join(id);
+            fs::create_dir(&p).unwrap();
+            let m = json!({"path":p,"local":{"id":id,"app":"431960","time":1},"source":"steam","online":{"time":2}});
+            st.db["mods"][id] = m.clone();
+            st.subscriptions.insert(id.clone(), m);
+        }
+        st.status();
+        assert!(installed(&st, "431960").is_empty() && st.subscriptions.is_empty());
+        assert!(
+            obj(&st.db["mods"])
+                .values()
+                .all(|m| flag(m, "missing") && !flag(m, "update"))
+        );
+        assert!(
+            files::remove_records(&mut st, &json!({"approved":false,"id":"431960","ids":ids}))
+                .is_err()
+        );
+        let n = files::remove_records(
+            &mut st,
+            &json!({"approved":true,"id":"431960","ids":ids,"missingOnly":true}),
+        )
+        .unwrap();
+        assert_eq!(n, 226);
+        st.save().unwrap();
+        assert!(obj(&State::open(st.home.clone()).unwrap().db["mods"]).is_empty());
+        assert!(tmp.path().join("1").exists());
+    }
+    #[test]
+    fn recommendations_need_explicit_choice_and_hex_is_validated() {
+        let d = tempfile::tempdir().unwrap();
+        let mut st = State::open(d.path().join("profile")).unwrap();
+        let target = d.path().join("game/Mods");
+        st.suggest("294100", "RimWorld", target.clone());
+        assert_eq!(st.suggested["294100"], json!(target));
+        assert!(!target.exists());
+        assert!(!flag(&st.destinations()["294100"], "chosen"));
+        draft(&mut st.db, &json!({"theme":"#fafafa","accent":"#1f02D0"}));
+        draft(
+            &mut st.db,
+            &json!({"theme":"#999999;bad","accent":"#-nothex"}),
+        );
+        assert_eq!(st.db["theme"], "#fafafa");
+        assert_eq!(st.db["accent"], "#1f02D0");
+        st.pending.insert("294100".into(), target.clone());
+        st.move_to("294100", &json!({})).unwrap();
+        assert!(flag(&st.destinations()["294100"], "chosen") && target.is_dir());
     }
 }

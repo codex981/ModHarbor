@@ -159,6 +159,9 @@ pub fn serve(app: &App, path: &str) -> Response<Cow<'static, [u8]>> {
                 format!("const terms={},words={};", json!(terms), WORDS[&lang]).into_bytes(),
             )
         }
+        n if n.starts_with("thumb/") => {
+            files::thumbnail(&app.lock(), &n[6..]).unwrap_or(("image/png", Vec::new()))
+        }
         n if n.starts_with("cover/") => (
             "image/jpeg",
             app.lock()
@@ -196,7 +199,7 @@ mod tests {
     #[test]
     fn all_locales() {
         for lang in obj(&languages()).keys() {
-            assert!(arr(&WORDS[lang]).len() >= 8);
+            assert!(arr(&WORDS[lang]).len() >= 13);
             assert!(arr(&LABELS[lang]).len() >= 155);
         }
         assert_eq!(arabic("تصفّح الورشة"), "تصفّح Workshop");

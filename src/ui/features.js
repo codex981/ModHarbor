@@ -69,7 +69,7 @@ function browsePage(){
      <div class="col"><h3 dir="auto" class="clip" title="${html(i.title)}">${html(i.title)}</h3>
       ${shopStats(i)}<div class="between"><small>${date(o.sort==='new'?i.created:i.time)}</small><small dir="ltr">${size(i.size)}</small></div>
       <div class="flex">${btn('shopPreview','معاينة','download','compact secondary grow',i.id)}${btn('workshop','','external-link','',i.id,'صفحة المود')}</div></div></article>`).join('');
-  return title+controls+`<p>${label(128)}</p><label class="flex"><input type="checkbox" id="hoverSelect" ${db.hoverSelect?'checked':''}>${label(45)}</label>${paging(o,r)}
+  return title+controls+`<p>${label(128)}</p>${paging(o,r)}
   <div id="selection">${selectionTools()}</div>${found?`<div class="games">${found}</div>${paging(o,r)}`:empty('search','لا توجد نتائج لهذه اللعبة','غيّر كلمات البحث أو اختر لعبة أخرى.')}`;
 }
 async function loadShop(page=1){
