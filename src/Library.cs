@@ -17,7 +17,7 @@ internal static class Format
 }
 
 internal record Game(string Id, string Name, string Folder = "", bool Detected = false,string GameVersion = "");
-internal record Item(string Id, string App, string Title, long Time = 0, string Manifest = "", long Size = 0, string Image = "", string Version = "", string FileName = "",string[]? Requires=null,string[]? Versions=null,bool Incompatible=false);
+internal record Item(string Id, string App, string Title, long Time = 0, string Manifest = "", long Size = 0, string Image = "", string Version = "", string FileName = "",string[]? Requires=null,string[]? Versions=null,bool Incompatible=false,long Subscribers=0,long Up=0,long Down=0,long Created=0);
 internal record Install(Item Local, string Path, string Source, long Added, Item? Online = null, long Checked = 0, bool Unavailable = false)
 {
     public bool Missing => !Directory.Exists(Path) && !File.Exists(Path);
@@ -40,6 +40,8 @@ internal class Catalog
     public bool AutoApp {get;set;}
     public string Language {get;set;}=Texts.DeviceLanguage(System.Globalization.CultureInfo.CurrentUICulture.Name);
     public bool Lite {get;set;}
+    public string Pictures {get;set;}="full";
+    public bool Alerts {get;set;}=true;
     public bool Compatibility {get;set;}=true;
     public HashSet<string> DefaultPaths {get;set;}=[];
     public bool FindGames {get;set;}=true;
@@ -213,7 +215,7 @@ internal static partial class Installer
         if (!Path.IsPathFullyQualified(folder) || folder.StartsWith(@"\") || Format.Same(folder, Path.GetPathRoot(folder)!))
             throw new IOException("اختر مجلدًا محليًا مخصصًا للمودات.");
         folder = Path.GetFullPath(folder);
-        if (Format.Inside(folder, Path.Combine(home, "SteamCMD")) || Format.Inside(folder, Path.Combine(home, "Browser")) || Format.Inside(folder, Path.Combine(home, "Transfer")) || Format.Inside(folder, Path.Combine(home,"Updates")) || Format.Same(folder,home) ||
+        if (Format.Inside(folder,Path.Combine(home,"Partial"))||Format.Inside(folder, Path.Combine(home, "SteamCMD")) || Format.Inside(folder, Path.Combine(home, "Browser")) || Format.Inside(folder, Path.Combine(home, "Transfer")) || Format.Inside(folder, Path.Combine(home,"Updates")) || Format.Same(folder,home) ||
             Regex.IsMatch(folder, @"[\\/]steamapps[\\/]workshop([\\/]|$)", RegexOptions.IgnoreCase))
             throw new IOException("لا يمكن الكتابة في مكتبة Steam أو ملفات التشغيل. اختر مجلد مودات مستقلًا.");
         NoLink(folder);

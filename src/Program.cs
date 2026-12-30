@@ -9,15 +9,16 @@ namespace ModHarbor;
 internal static class Program
 {
     [STAThread]
-    static void Main()
+    static void Main(string[] args)
     {
+        if(args is ["--read-game-folders",var nonce]){Environment.ExitCode=DeepScan.Worker(nonce);return;}
         using var guard = new Mutex(true, @"Local\ModHarbor.Desktop", out bool created);
         if (!created) {MessageBox.Show("التطبيق مفتوح بالفعل.", "ModHarbor");return;}
         ApplicationConfiguration.Initialize();
         try
         {
             var lib = new Library(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ModHarbor"));
-            lib.Detect(Library.SteamRoot);
+            lib.RepairGameRoots();lib.Detect(Library.SteamRoot);
             if(lib.Data.SetupDone&&lib.Data.FindGames)lib.Discover();
             lib.FindTransfers();
             lib.ScanAll();
@@ -52,7 +53,7 @@ internal partial class HarborForm : Form
     internal HarborForm(Library library)
     {
         lib = library; paused = Data.Queue.Count > 0;
-        Text = "ModHarbor";
+        Text = Data.Language=="ar"?"مود هاربور":"ModHarbor";
         BackColor = View.DefaultBackgroundColor;
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(810, 580);
@@ -70,8 +71,8 @@ internal partial class HarborForm : Form
                 Close();
             }
         };
-        schedule.Tick+=async (_,_)=>await Automatic(false);
-        FormClosed+=(_,_)=>{schedule.Dispose();Disconnect();};
+        schedule.Tick+=async (_,_)=>{await Automatic(false);await CheckReleaseQuietly();};
+        FormClosed+=(_,_)=>{schedule.Dispose();StopAlerts();scanStop?.Cancel();Disconnect();};
         FormClosing += (_, e) =>
         {
             if(installing.Count!=0){e.Cancel=true;MessageBox.Show(Texts.Translate("انتظر انتهاء النسخ المحلي.",Data.Language),Text);return;}
@@ -106,7 +107,7 @@ internal partial class HarborForm : Form
         {
             if(!e.Request.Uri.StartsWith(Origin,StringComparison.OrdinalIgnoreCase))
             {
-                if(!e.Request.Uri.StartsWith("data:image/png;base64,",StringComparison.Ordinal)&&(Data.Offline||Data.Lite||!Steam.IsImage(e.Request.Uri)))e.Response=env.CreateWebResourceResponse(null,403,"Local mode","");
+                if(!e.Request.Uri.StartsWith("data:image/png;base64,",StringComparison.Ordinal)&&(Data.Offline||Data.Pictures=="off"||!Steam.IsImage(e.Request.Uri)))e.Response=env.CreateWebResourceResponse(null,403,"Local mode","");
                 return;
             }
             var name = new Uri(e.Request.Uri).AbsolutePath.TrimStart('/');
@@ -114,7 +115,8 @@ internal partial class HarborForm : Form
             Stream? stream = null;
             try
             {
-                if (name.StartsWith("cover/") && lib.Covers.TryGetValue(name[6..], out var art))
+                if(name=="terms.js")stream=new MemoryStream(System.Text.Encoding.UTF8.GetBytes("const terms="+JsonSerializer.Serialize(Labels.For(Data.Language))+";"));
+                else if (name.StartsWith("cover/") && lib.Covers.TryGetValue(name[6..], out var art))
                     stream = new MemoryStream(File.ReadAllBytes(art));
                 else if (!name.Contains('/'))
                     stream = typeof(Program).Assembly.GetManifestResourceStream("ModHarbor.ui." + name);
@@ -157,7 +159,7 @@ internal partial class HarborForm : Form
     {
         if(IsDisposed || View.IsDisposed || ResetRequested)return;
         var json=JsonSerializer.Serialize(data,Format.Json);
-        if(Data.Language!="ar")
+        if(Data.Language!="ar"||json.Contains("\"progress\"")||json.Contains("\"toast\"")||json.Contains("\"phase\""))
         {
             var message=System.Text.Json.Nodes.JsonNode.Parse(json)!.AsObject();
             foreach(var key in new[]{"phase","toast","progress"})
@@ -168,8 +170,8 @@ internal partial class HarborForm : Form
         }
         View.CoreWebView2.PostWebMessageAsJson(json);
     }
-    void State() => Send(new { data = Data, running, paused, checking, phase, transfer, home = lib.Home, covers = lib.Covers.Keys,
-        signed=Signed, subscriptions=lib.Subscriptions.Values, stagedUpdate, syncing, cloudVisible=Cached!=null, languages=Texts.Languages, suggested=lib.Suggested,
+    void State() => Send(new { data = Data, running, paused, checking, phase, transfer, retrySeconds, alerts, home = lib.Home, covers = lib.Covers.Keys,
+        signed=Signed, subscriptions=lib.Subscriptions.Values, stagedUpdate, syncing, cloudVisible=Cached!=null, languages=Texts.Languages, suggested=lib.Suggested, repairPath=RepairPath(),
         version = Releases.VersionString, ready = File.Exists(Path.Combine(lib.Home,"SteamCMD","steamcmd.exe")) });
     void Save() { lib.Save(); State(); }
     static void Open(string url) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
@@ -196,6 +198,8 @@ internal partial class HarborForm : Form
             var ids = Data.Mods.Values.Where(m => Format.Valid(m.Local.Id) && (app=="" || m.Local.App==app) && !Data.Hidden.Contains(m.Local.App) && (!automatic||Data.CheckOnStart||m.Source=="managed")).Select(m=>m.Local.Id).ToArray();
             var items=await DetailsFor(ids);
             lib.UpdateInfo(ids,items);
+            var available=ids.Count(mid=>Data.Mods.TryGetValue(mid,out var m)&&m.Update&&!m.Missing);
+            if(available>0)Notice(107,available.ToString());
             if (app == "") Data.LastCheck = Format.Now;
             lib.Save();
         }
@@ -204,7 +208,7 @@ internal partial class HarborForm : Form
     void StartWorkspace()
     {
         State();
-        if(!initialized&&Data.SetupDone){initialized=true;schedule.Start();_=Automatic(true);}
+        if(!initialized&&Data.SetupDone){initialized=true;schedule.Start();_=Automatic(true);_=CheckReleaseQuietly();}
     }
     async Task<object?> HandleRequest(JsonElement req)
     {
@@ -215,11 +219,17 @@ internal partial class HarborForm : Form
             RequireOnline();
         switch (action)
         {
+            case "deepScan":return await FindDeep(req.GetProperty("admin").GetBoolean());
+            case "stopScan":scanStop?.Cancel();break;
+            case "chooseDetected":return ChooseDetected(id,Get("game"));
+            case "audit":return await Audit(id);
             case "init":
                 StartWorkspace();return false;
             case "setup":
                 if(Data.SetupDone)return false;
                 Data.Lite=req.GetProperty("lite").GetBoolean();
+                Data.Alerts=req.GetProperty("alerts").GetBoolean();SetPictures(Get("pictures"));
+                if(Get("theme") is "harbor" or "black" or "ocean" or "violet" or "amber")Data.Theme=Get("theme");
                 Data.FindGames=req.GetProperty("findGames").GetBoolean();
                 if(Data.FindGames){lib.Detect(Library.SteamRoot);lib.Discover();}
                 Data.Offline=req.GetProperty("offline").GetBoolean();
@@ -252,6 +262,8 @@ internal partial class HarborForm : Form
             case "preference":
                 switch(id)
                 {
+                    case "pictures":SetPictures(Get("value"));break;
+                    case "alerts":Data.Alerts=req.GetProperty("value").GetBoolean();if(!Data.Alerts)StopAlerts();break;
                     case "lite":Data.Lite=req.GetProperty("value").GetBoolean();break;
                     case "compatibility":Data.Compatibility=req.GetProperty("value").GetBoolean();break;
                     case "findGames":Data.FindGames=req.GetProperty("value").GetBoolean();if(Data.FindGames)lib.Discover();break;
@@ -272,10 +284,10 @@ internal partial class HarborForm : Form
                 Game game = name.Length == 0 ? (Data.Offline?new Game(key,"Steam #"+key):await Steam.Lookup(key)) : new Game(key,name[..Math.Min(120,name.Length)]);
                 Data.Games.TryAdd(key,game); lib.Scan(Data.Games[key]);Save(); return key;
             }
-            case "pick": case "reset": case "suggest": case "applyPath":return FolderAction(req,id,action);
+            case "pick": case "reset": case "repair": case "suggest": case "applyPath":return FolderAction(req,id,action);
             case "discover":
             {
-                var dir=Choose("Game folder • EXE",Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles));
+                var dir=Choose(Word(125),Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles));
                 if(dir==null)return null;
                 var before=lib.Suggested.Count;
                 lib.Discover(dir);lib.ScanAll();Save();return lib.Suggested.Count-before;
@@ -291,14 +303,14 @@ internal partial class HarborForm : Form
             case "workshop": Open(Steam.Workshop+Format.Id(id)); break;
             case "browse": Open("https://steamcommunity.com/workshop/"+(id==""?"":"browse/?appid="+Format.Id(id)));break;
             case "github": Open("https://github.com/"+Releases.Repo+"/releases");break;
-            case "releases": versions=await Releases.List();return versions;
+            case "releases": versions=await Releases.List();CheckNewVersion();return versions;
             case "upgrade":
             {
                 var latest = versions?.FirstOrDefault() ?? throw new IOException("افحص التحديثات أولًا.");
                 var folder = Choose("اختر مجلد حفظ الإصدار "+latest.Tag,Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
                 if (folder==null) return false;
                 var file = await Releases.Download(latest,folder);
-                Folder(Path.GetDirectoryName(file)!);return true;
+                Notice(108,latest.Tag);Folder(Path.GetDirectoryName(file)!);return true;
             }
             case "enqueue":
             {
@@ -315,12 +327,15 @@ internal partial class HarborForm : Form
                 if (!paused) _ = Pump();
                 return jobs.Count;
             }
+            case "retryNow":reconnect?.TrySetResult();break;
             case "pause":
                 if(paused && Data.Queue.Any(j=>j.Account) && !Signed)throw new IOException("سجّل الدخول لاستئناف مهام الحساب.");
-                paused=!paused;State();if (!paused) _=Pump();break;
+                if(running&&!paused){paused=true;pauseCurrent=true;active?.Cancel();}
+                else if(!running)paused=!paused;
+                State();if (!paused) _=Pump();break;
             case "cancel":
                 if (running && Data.Queue.FirstOrDefault()?.Item.Id==id) active?.Cancel();
-                else {Data.Queue.RemoveAll(j=>j.Item.Id==id);Save();}
+                else {foreach(var j in Data.Queue.Where(j=>j.Item.Id==id))Cache(j.Item)?.Clear();Data.Queue.RemoveAll(j=>j.Item.Id==id);Save();}
                 break;
             case "restore":
             {
@@ -371,17 +386,26 @@ internal partial class HarborForm : Form
             {
                 var job = Data.Queue[0]; var item = job.Item;
                 if(job.Account && !Signed){paused=true;Send(new {toast="سجّل الدخول ثم استأنف القائمة.",failed=true});break;}
-                transfer=null;active = new(); var cts=active;
+                pauseCurrent=false;transfer=null;active = new(); var cts=active;
                 phase="تجهيز التنزيل"; State();
                 try
                 {
                     var progress = new Progress<string>(s=>{if(cts==active) {phase=s;Send(new {progress=s});}});
-                    await InstallJob(job,progress,cts.Token);
+                    await InstallWithRetries(job,progress,cts.Token);
+                    Cache(item)?.Clear();
+                    Notice(104,item.Title);
                     Send(new {toast="اكتمل تثبيت "+item.Title});
                 }
                 catch (Exception e)
                 {
-                    if (closing && cts.IsCancellationRequested) break;
+                    if ((closing||pauseCurrent)&&cts.IsCancellationRequested){paused=true;break;}
+                    if(job.Account&&!Signed&&!cts.IsCancellationRequested){paused=true;Notice(103);break;}
+                    if(!cts.IsCancellationRequested&&Cache(item)?.HasData==true)
+                    {
+                        paused=true;Notice(110,item.Title);Send(new{toast=Friendly(e),failed=true});break;
+                    }
+                    if(cts.IsCancellationRequested)Cache(item)?.Clear();
+                    else Notice(105,item.Title);
                     var message=cts.IsCancellationRequested?"أُلغي التنزيل":Friendly(e);
                     Data.History.Insert(0,new(item,cts.IsCancellationRequested?"cancel":"failed",Format.Now,"",message));
                     Send(new {toast=message,failed=true});
@@ -393,7 +417,7 @@ internal partial class HarborForm : Form
         catch (Exception ex) { paused=true;Send(new {toast=Friendly(ex),failed=true}); }
         finally
         {
-            running=false;phase="";transfer=null;State();
+            running=false;phase="";if(!paused)transfer=null;State();
             if (closing) BeginInvoke(Close);
         }
     }

@@ -44,18 +44,22 @@ internal partial class Library
     internal void ChangeFolder(Game game,string chosen,HashSet<string> manual,bool move=true)
     {
         string old=Root(game);
+        if(!string.IsNullOrEmpty(chosen)&&Directory.Exists(chosen))chosen=ResolveFolder(game.Id,chosen);
         var updated=game with {Folder=chosen};
         string root=Installer.ValidateRoot(Root(updated),Home);
         var jobs=Data.Queue.Where(j=>j.Item.App==game.Id).ToArray();
         var moves=new List<(string Source,string Dest)>();
         var maps=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+        bool correcting=game.Id=="294100"&&RimRoot(old)&&Format.Same(root,Path.Combine(old,"Mods"));
         var modified=Data.Mods.Values.Where(m=>move&&m.Local.App==game.Id&&!m.Missing&&m.Source!="steam"&&
-            (m.Source=="managed"||manual.Contains(m.Local.Id))&&Format.Same(Path.GetDirectoryName(m.Path)!,old)).ToArray();
-        if(Format.Same(old,root))modified=[];
+            (m.Source=="managed"||!correcting&&manual.Contains(m.Local.Id))&&
+            (Format.Same(Path.GetDirectoryName(m.Path)!,old)||m.Source=="managed"&&game.Id=="294100"&&
+             Format.Same(Path.GetDirectoryName(m.Path)!,Path.GetDirectoryName(old)!)&&RimRoot(Path.GetDirectoryName(old)!))).ToArray();
+        modified=modified.Where(m=>!Format.Same(Path.GetDirectoryName(m.Path)!,root)).ToArray();
         if(modified.Length>0)
         {
             Installer.ValidateRoot(old,Home);
-            if(Format.Inside(old,root)||Format.Inside(root,old))throw new IOException("المصدر والوجهة متداخلان.");
+            if(!correcting&&!Format.Same(old,root)&&(Format.Inside(old,root)||Format.Inside(root,old)))throw new IOException("المصدر والوجهة متداخلان.");
         }
         void Plan(string src,string dest)
         {
@@ -68,7 +72,7 @@ internal partial class Library
         {
             Plan(m.Path,Path.Combine(root,Path.GetFileName(m.Path)));
             foreach(var h in Data.History.Concat(Data.RestorePoints).Where(h=>h.Item.Id==m.Local.Id&&Format.Same(h.Path==""?old:h.Path,m.Path)&&
-                h.Backup!=""&&Directory.Exists(h.Backup)&&Format.Same(Path.GetDirectoryName(h.Backup)!,Path.Combine(old,".modharbor-backups"))))
+                h.Backup!=""&&Directory.Exists(h.Backup)&&Format.Same(Path.GetDirectoryName(h.Backup)!,Path.Combine(Path.GetDirectoryName(m.Path)!,".modharbor-backups"))))
                 Plan(h.Backup,Path.Combine(root,".modharbor-backups",Path.GetFileName(h.Backup)));
         }
         var snapshot=JsonSerializer.Serialize(Data,Format.Json);
@@ -127,9 +131,9 @@ internal partial class HarborForm
             pendingFolder=null;State();return true;
         }
         string? folder=action switch {
-            "reset"=>"","suggest"=>lib.Suggested[id],_=>Choose("اختر مجلد المودات • "+game.Name,lib.Root(game))};
+            "reset"=>"","repair"=>lib.Root(game),"suggest"=>lib.Suggested[id],_=>Choose("اختر مجلد المودات • "+game.Name,lib.Root(game))};
         if(folder==null)return null;
-        if(folder!="")folder=Installer.ValidateRoot(folder,lib.Home);
+        if(folder!="")folder=Installer.ValidateRoot(lib.ResolveFolder(game.Id,Installer.ValidateRoot(folder,lib.Home)),lib.Home);
         pendingFolder=(game,folder);
         return lib.Root(game with {Folder=folder});
     }

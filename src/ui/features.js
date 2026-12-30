@@ -1,5 +1,5 @@
 "use strict";
-let browsing={app:'',text:'',sort:'popular',page:1,result:null},searchTimer,searchGeneration=0;
+let browsing={app:'',text:'',sort:'overall',days:0,page:1,result:null},searchTimer,searchGeneration=0;
 let loginPending=false,versionInfo={},chosenBackup='',chosenOld;
 function accountButton(){
   if(db.offline)return btn('localMode','وضع محلي','hard-drive','secondary');
@@ -57,28 +57,28 @@ function browsePage(){
   const controls=`<div class="toolbar">
     <select id="browseApp" aria-label="اللعبة">${option('','اختر لعبة',o.app)}${games.map(g=>option(g.id,g.name,o.app)).join('')}</select>
     <label class="inset grow">${icon('search')}<input type="search" id="browseTerm" value="${html(o.text)}" maxlength="160" placeholder="ابحث داخل الورشة"></label>
-    <select id="browseOrder" aria-label="ترتيب">${option('popular','الأكثر اشتراكًا',o.sort)}${option('new','الأحدث',o.sort)}${option('trend','الرائجة',o.sort)}</select>
+    ${sortFields(o)}
     ${btn('doBrowse','بحث','search','primary')}</div>`;
   const title=header(btn('add','إضافة لعبة','plus','compact')+(!db.offline?btn('browse','فتح في المتصفح','external-link','compact',o.app):''));
   if(db.offline)return title+empty('hard-drive','الوضع المحلي مفعّل','تصفّح ملفات Steam المثبّتة أو أوقف الوضع المحلي للبحث في الورشة.',btn('subs','اشتراكاتي المحلية','package','secondary'));
   if(!games.length)return title+empty('gamepad-2','أضف لعبة للبدء','ابحث عن لعبتك بالاسم أو الرقم.',btn('add','إضافة لعبة','plus','primary'));
   if(!r)return title+controls+(o.busy?empty('loader-circle','جارٍ تحميل المودات…',''):empty('gamepad-2','اختر لعبة لتصفّح موداتها','يمكنك عرض المودات حسب رواجها أو البحث بالاسم.'));
   const found=r.items.map(i=>`<article class="shopCard ${selections('shop').has(i.id)?'picked':''}"><label class="pickLabel">${box('shop',i.id)}<span>تحديد المود</span></label>
-     <div class="cover">${icon('package')}${i.image&&!db.lite?`<img src="${html(i.image)}" loading="lazy" referrerpolicy="no-referrer" alt="">`:''}
+     <div class="cover">${icon('package')}${remoteImage(i.image)?`<img src="${html(remoteImage(i.image))}" loading="lazy" referrerpolicy="no-referrer" alt="">`:''}
        ${db.mods[i.id]?badge('في المكتبة','good','check'):''}</div>
      <div class="col"><h3 dir="auto" class="clip" title="${html(i.title)}">${html(i.title)}</h3>
-      <div class="between"><small>${date(i.time)}</small><small dir="ltr">${size(i.size)}</small></div>
+      ${shopStats(i)}<div class="between"><small>${date(o.sort==='new'?i.created:i.time)}</small><small dir="ltr">${size(i.size)}</small></div>
       <div class="flex">${btn('shopPreview','معاينة','download','compact secondary grow',i.id)}${btn('workshop','','external-link','',i.id,'صفحة المود')}</div></div></article>`).join('');
-  return title+controls+`<label class="flex"><input type="checkbox" id="hoverSelect" ${db.hoverSelect?'checked':''}>${label(45)}</label>${paging(o,r)}
+  return title+controls+`<p>${label(128)}</p><label class="flex"><input type="checkbox" id="hoverSelect" ${db.hoverSelect?'checked':''}>${label(45)}</label>${paging(o,r)}
   <div id="selection">${selectionTools()}</div>${found?`<div class="games">${found}</div>${paging(o,r)}`:empty('search','لا توجد نتائج لهذه اللعبة','غيّر كلمات البحث أو اختر لعبة أخرى.')}`;
 }
 async function loadShop(page=1){
   const id=$('#browseApp')?.value||'';
   if(!id)throw Error('اختر اللعبة أولًا');
-  const o=browsing={app:id,text:$('#browseTerm').value,sort:$('#browseOrder').value,page,result:null,busy:true};
+  const o=browsing={app:id,text:$('#browseTerm').value,sort:$('#browseOrder').value,days:Number($('#browseDays').value),page,result:null,busy:true};
   render();
   try{
-    o.result=await call('workshopBrowse',{id,text:o.text,sort:o.sort,page});
+    o.result=await call('workshopBrowse',{id,text:o.text,sort:o.sort,days:o.days,page});
   }finally{
     o.busy=false;if(current==='shop'&&o===browsing){render();$('main').scrollTop=0;}
   }
@@ -124,11 +124,11 @@ async function featureAction(action,id){
     case 'hidden':showHidden();break;
     case 'unhide':await call('hide',{id,value:false});showHidden();break;
     case 'findGame':await findGame();break;
-    case 'chooseGame':await call('chooseGame',{id});if(current==='shop'){browsing.app=id;render();}config(id);break;
+    case 'chooseGame':await call('chooseGame',{id});if(current==='shop'){browsing.app=id;render();}await useDetected(id);break;
     case 'account':account();break;
     case 'signOut':await call(action);popup.close();toast('تم تسجيل الخروج');break;
     case 'localMode':go('settings');break;
-    case 'shop':browsing={app:id,text:'',sort:'popular',page:1,result:null};go('shop');if(id)await loadShop();break;
+    case 'shop':browsing={app:id,text:'',sort:'overall',days:0,page:1,result:null};go('shop');if(id)await loadShop();break;
     case 'doBrowse':await loadShop();break;
     case 'prevShop':await loadShop(browsing.page-1);break;
     case 'nextShop':await loadShop(browsing.page+1);break;

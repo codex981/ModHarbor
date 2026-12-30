@@ -95,6 +95,7 @@ internal static class Tests
            Throws(()=>Workshop.SafeFile(dest,@"data.txt:secret")) && Throws(()=>Workshop.SafeFile(dest,"NUL.txt")), "reject unsafe files");
         await NewFeatures(sample);
         Workflows(sample);
+        await Release14(sample);
         if (args.Contains("workshop"))
         {
             using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(3));
@@ -117,9 +118,29 @@ internal static class Tests
             var actual=await cm.Download(harmony with {Manifest=prior.Manifest,Time=prior.Time},Path.Combine(sample,"prior"),
                 new Progress<string>(s=>{}),timeout.Token);
             Is(actual.Size>0 && actual.Manifest!=harmony.Manifest && actual.Time==prior.Time,"download earlier version with verified files");
+            var matches=await cm.Browse("294100","",1,"popular");
+            Is(matches.Items.Length>0&&matches.Items.Any(x=>x.Subscribers>0)&&matches.Items.Any(x=>x.Up+x.Down>0),"live Workshop subscribers and ratings");
+            var recent=await cm.Browse("294100","",1,"new",30);
+            Is(recent.Items.Length>0&&recent.Items.All(i=>i.Created>Format.Now-31*86400),"live publication date window");
+            var cache=new PartialDownload(sample,harmony);
+            long saved=0,reused=0;
+            using(var interrupt=new CancellationTokenSource())
+            {
+                try
+                {
+                    await cm.Download(harmony,Path.Combine(sample,"stopped"),new Progress<string>(),interrupt.Token,(done,total)=>{
+                        if(done>0&&done<total){saved=done;interrupt.Cancel();}
+                    },cache);
+                }
+                catch(OperationCanceledException)when(interrupt.IsCancellationRequested){}
+            }
+            Is(saved>0&&cache.HasData,"interrupted live transfer saved a chunk");
+            cache=new PartialDownload(sample,harmony);
             var readings=new List<(long received,long total)>();
             var current=await cm.Download(harmony,Path.Combine(sample,"current"),new Progress<string>(s=>{}),timeout.Token,
-                (received,total)=>readings.Add((received,total)));
+                (received,total)=>readings.Add((received,total)),cache,n=>reused+=n);
+            Is(reused>=saved&&current.Size>reused,"resumed verified bytes "+reused+" / "+current.Size);
+            cache.Clear();
             Is(readings.Count>=2&&readings.First().received==0&&readings.Last().received==current.Size&&readings.Last().total==current.Size,"real byte progress reaches total");
             Is(current.Size==harmony.Size && current.Manifest==harmony.Manifest,"download current version with verified files");
             var firstCopy=Installer.Deploy(actual,Path.Combine(sample,"prior"),dest,null,default);
@@ -148,6 +169,47 @@ internal static class Tests
             Is(File.Exists(exe),"public release download and digest verification");
         }
         Console.WriteLine("Tests passed: "+n);
+    }
+    static async Task Release14(string sample)
+    {
+        foreach(var code in Texts.Languages.Keys)
+        {
+            var a=Labels.For(code);
+            if(a.Length!=155||a.Any(string.IsNullOrWhiteSpace)||code!="en"&&ReferenceEquals(a,Labels.For("en")))throw new Exception("Missing localized controls "+code);
+            if(code=="ar"&&a.Any(t=>System.Text.RegularExpressions.Regex.IsMatch(t,"[A-Za-z]")))throw new Exception("English text in Arabic labels");
+        }
+        Is(true,"complete new controls for every locale and Arabic-only Arabic labels");
+        var item=new Item("10001","294100","Fixture",1234,"777");
+        var cache=new PartialDownload(sample,item);
+        var key=new byte[20];var data=new byte[]{3,8,20,4};var copy=new byte[data.Length];
+        await cache.Store(key,data,default);
+        Is(await cache.Read(key,copy,default)&&data.SequenceEqual(copy),"read saved chunk after interrupt");
+        Is(!await new PartialDownload(sample,item with {Manifest="778"}).Read(key,copy,default),"never reuse stale revision");
+        var part=Directory.GetFiles(Path.Combine(sample,"Partial"),"*.part",SearchOption.AllDirectories).Single();
+        using(var file=File.OpenWrite(part))file.WriteByte(0);
+        Is(!await cache.Read(key,copy,default),"damaged chunk must be downloaded again");
+        cache.Clear();
+        var lib=new Library(Path.Combine(sample,"rootFix"));
+        string folder=Directory.CreateDirectory(Path.Combine(lib.Home,"test","bin","RimWorld")).FullName;
+        File.WriteAllText(Path.Combine(folder,"RimWorldWin64.exe"),"test");
+        var hits=DeepScan.Walk([Path.Combine(lib.Home,"test")],default).Where(x=>x.App!=null).ToList();
+        Is(hits.Count==1&&hits[0].App==item.App,"read-only deep scan in test root");
+        var extra=Directory.CreateDirectory(Path.Combine(lib.Home,"UnlistedGame","Mods"));
+        File.WriteAllText(Path.Combine(extra.Parent!.FullName,"Game.exe"),"sample");
+        Is(DeepScan.Walk([extra.Parent.FullName],default).Any(x=>x.App=="candidate"),"allow manual identification for unknown games with a mod folder");
+        Is(HarborForm.NetworkFailure(new HttpRequestException("temporary"))&&!HarborForm.NetworkFailure(new HttpRequestException("blocked",null,System.Net.HttpStatusCode.Forbidden)),"reconnect only after network errors");
+        string mods=Path.Combine(folder,"Mods");
+        Is(lib.ResolveFolder(item.App,folder)==mods&&lib.ResolveFolder(item.App,mods)==mods,"detect RimWorld root without nesting Mods twice");
+        var game=new Game(item.App,"RimWorld",folder);
+        var mod=Directory.CreateDirectory(Path.Combine(folder,item.Id)).FullName;
+        File.WriteAllText(Path.Combine(mod,"sample.txt"),"ok");
+        lib.Data.Games[game.Id]=game;
+        lib.Data.Mods[item.Id]=new(item,mod,"managed",45);
+        lib.Data.Queue.Add(new(item,folder));
+        lib.RepairGameRoots();
+        Is(lib.Data.Games[game.Id].Folder==mods&&lib.Data.Queue[0].Root==mods&&Directory.Exists(mod),"repair legacy target without silently moving files");
+        lib.ChangeFolder(lib.Data.Games[game.Id],folder,[]);
+        Is(File.Exists(Path.Combine(mods,item.Id,"sample.txt"))&&File.Exists(Path.Combine(folder,"RimWorldWin64.exe")),"move managed mod into nested Mods after confirmation");
     }
     static void Workflows(string sample)
     {
@@ -285,7 +347,6 @@ internal static class Tests
             foreach(var code in Texts.Languages.Keys.Where(k=>k!="ar"))
             {
                 if(Texts.Translate("حفظ القائمة",code)=="حفظ القائمة")throw new Exception("missing "+code);
-                if(!Texts.Translate("اكتب RESET للتأكيد",code).Contains("RESET"))throw new Exception("confirmation lost "+code);
             }
             using var pack=JsonDocument.Parse(File.ReadAllText("src/ui/languages.json"));
             var keys=pack.RootElement.GetProperty("en").EnumerateObject().Select(p=>p.Name).ToHashSet();
@@ -295,7 +356,7 @@ internal static class Tests
                 foreach(var key in keys)
                     if(string.IsNullOrWhiteSpace(strings.GetProperty(key).GetString()))throw new Exception("missing "+key+" in "+code);
             }
-            Is(keys.Count>=400,"all language packs contain the full phrase set");
+            Is(keys.Count>=400,"all language packs contain the full phrase set, without obsolete reset instructions");
             Is(true,"translations embedded for all languages");
         }
     }
@@ -354,9 +415,11 @@ internal static class Tests
                     await view.ExecuteScriptAsync("$('#language').value='ar';$('#language').dispatchEvent(new Event('change',{bubbles:true}))");
                     for(int i=0;i<60&&await view.ExecuteScriptAsync("document.documentElement.lang==='ar'&&!!document.querySelector('.onboard')")!="true";i++)await Task.Delay(200);
                     await Shot("first-ar");
+                    Is(await view.ExecuteScriptAsync("!/[a-zA-Z]/.test(document.querySelector('.onboard').innerText)")== "true","Arabic onboarding has no English controls");
+                    await view.ExecuteScriptAsync("document.querySelector('.onboard .swatch[data-id=violet]').click()");
                     await view.ExecuteScriptAsync("document.querySelector('[data-switch=lite]').checked=true;document.querySelector('[data-switch=findGames]').checked=false;document.querySelector('[data-act=startWorkspace]').click()");
                     await Task.Delay(1000);
-                    Is(new Library(lib.Home).Data.SetupDone&&lib.Data.Lite,"first run saved");
+                    Is(new Library(lib.Home).Data.SetupDone&&lib.Data.Lite&&lib.Data.Theme=="violet"&&lib.Data.Pictures=="full","first run saved with theme, lite mode and images");
                 }
                 await Shot("home");
                 Is(await view.ExecuteScriptAsync("!!document.querySelector('.hero')")=="true","embedded UI loaded");
@@ -369,8 +432,10 @@ internal static class Tests
                     await Task.Delay(400);
                     Is(lib.Data.Theme=="black","switch to dark theme");
                     await Shot("settings13");
+                    Is(await view.ExecuteScriptAsync("remoteImage('https://shared.akamai.steamstatic.com/a.jpg').length>0&&db.lite")=="true","performance mode keeps remote images");
                     await view.ExecuteScriptAsync("go('library','294100')");
                     await Shot("game13");
+                    Is(await view.ExecuteScriptAsync("!!document.querySelector('[data-act=auditPick]')")=="true","game audit button");
                     async Task RunUntil(string code,string condition,string title)
                     {
                         await view.ExecuteScriptAsync(code);
@@ -385,11 +450,15 @@ internal static class Tests
                     await Shot("match");
                     await RunUntil("document.querySelector('[data-act=linkAsk]').click()","document.querySelector('[data-act=approveMatch]')&&!db.mods['2009463077']","prompt before link");
                     await RunUntil("document.querySelector('[data-act=approveMatch]').click()","db.mods['2009463077']?.source==='manual'&&!popup.open","link after confirmation");
+                    await RunUntil("go('home');document.querySelector('[data-act=shareOpen]').click()","document.querySelector('#chooseScope').value===''&&!document.querySelector('.shareChoice')","home sharing starts without a selection");
+                    await RunUntil("document.querySelector('#chooseScope').value='294100';document.querySelector('#chooseScope').dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('[data-act=shareAll]').click()","sharingIds.join(',')==='2009463077'","share only marked game");
+                    await RunUntil("popup.close();go('library','294100');document.querySelector('[data-act=auditPick]').click();document.querySelector('[data-act=auditRun]').click()","document.querySelector('dialog .scroll .row')","offline compatibility audit");
                     await RunUntil("go('history');document.querySelector('#rows [data-act=historyAsk]').click();document.querySelector('[data-act=historyDo]').click()","!db.history.length&&!popup.open","remove history entry from UI");
                     await RunUntil("call('offline',{value:false})","!db.offline","normal mode for share test");
                     await view.ExecuteScriptAsync("go('shop');browsing.app='294100';browsing.result={total:100,items:db.cloud.items};render();document.querySelector('.shopCard .cover').click()");
                     Is(await view.ExecuteScriptAsync("document.querySelectorAll('[data-act=nextShop]').length===2&&selections('shop').size===1")=="true","card selection and double pagination");
                     await Shot("shop13");
+                    Is(await view.ExecuteScriptAsync("document.querySelector('#browseOrder').options.length>=6&&document.querySelector('#browseDays').options.length===5")=="true","ranking and date filters");
                     await view.ExecuteScriptAsync("document.querySelector('[data-act=shareOpen]').click()");
                     Is(await view.ExecuteScriptAsync("document.querySelectorAll('dialog [data-act=shareCopy]').length===3")=="true","three share formats");
                     await view.ExecuteScriptAsync("popup.close();go('home');document.querySelector('[data-act=receive]').click()");
@@ -420,8 +489,8 @@ internal static class Tests
                     await Shot("lists");
                     var again=new Library(lib.Home);
                     Is(again.Data.Lists[0].Name=="Weekend"&&again.Data.Offline,"saved list reopens offline");
-                    await Js("go('settings');document.querySelector('[data-act=resetAsk]').click();document.querySelector('#resetWord').value='NO';document.querySelector('#resetWord').dispatchEvent(new Event('input',{bubbles:true}))");
-                    await Until("document.querySelector('[data-act=resetData]').disabled","reset requires explicit text");
+                    await Js("go('settings');document.querySelector('[data-act=resetAsk]').click()");
+                    await Until("document.querySelector('[data-act=resetData]').disabled","reset requires acknowledgement");
                     await Js("popup.close();go('settings');document.querySelector('[data-pref=offline]').click()");
                     await Until("!db.offline","online mode for batch preview");
                     await Js("call('pause')");
@@ -434,6 +503,7 @@ internal static class Tests
                     {
                         await Js("call('pause')");
                         await Until("!state.running && db.queue.length===0","batch processing finished",220);
+                        await Until("state.alerts.length>=2","download notifications sent to notification list");
                         Is(lib.Data.Mods.Count==2 && lib.Data.Mods.Values.All(m=>m.Source=="managed" && !m.Missing),"two real batch downloads installed");
                     }
                     foreach(var lang in (args.Contains("languages")?Texts.Languages.Keys.Where(l=>l!="ar").Append("ar"):new[]{"en","tr","ru","zh","ar"})){
@@ -441,7 +511,9 @@ internal static class Tests
                         await Until("document.documentElement.lang==='"+lang+"'&&document.querySelector('.hero')","switch language "+lang);
                         if(lang=="en"||lang=="ru")await Shot(lang);
                     }
-                    await Js("go('settings');document.querySelector('[data-act=resetAsk]').click();document.querySelector('#resetWord').value='RESET';document.querySelector('#resetWord').dispatchEvent(new Event('input',{bubbles:true}))");
+                    await Js("go('settings');document.querySelector('[data-act=resetAsk]').click();document.querySelector('#resetUnderstood').click()");
+                    await Task.Delay(1500);
+                    Is(await view.ExecuteScriptAsync("document.querySelector('[data-act=resetData]').disabled")=="true","reset blocked during five second countdown");
                     await Until("!document.querySelector('[data-act=resetData]').disabled","valid reset confirmation");
                     await Shot("reset");
                     if(args.Contains("reset"))

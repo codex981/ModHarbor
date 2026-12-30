@@ -84,7 +84,7 @@ function libraryFiltered(){
   return mods.filter(m=>filter(m.local)&&(!status||m.source===status||(status==='update'&&m.update)||(status==='missing'&&m.missing)));
 }
 function languagePanel(){
-  return panel('globe','لغة الواجهة','تُحفظ اللغة على هذا الجهاز وتعمل دون اتصال.',`<select id="language" dir="auto" aria-label="Language">${Object.entries(state.languages).map(([key,name])=>option(key,name,db.language)).join('')}</select>`);
+  return panel('globe','لغة الواجهة','تُحفظ اللغة على هذا الجهاز وتعمل دون اتصال.',`<select id="language" dir="auto" aria-label="Language">${Object.entries(state.languages).map(([key,name])=>option(key,db.language==='ar'?new Intl.DisplayNames(['ar'],{type:'language'}).of(key):name,db.language)).join('')}</select>`);
 }
 function resetPanel(){
   return panel('rotate-ccw','تهيئة بيانات البرنامج','يحذف الإعدادات والسجل والقوائم والجلسة وملفات التخزين المؤقت ثم يغلق البرنامج. لا يحذف المودات أو النسخ الاحتياطية.',btn('resetAsk','تهيئة البيانات','trash-2','compact red'));
@@ -114,10 +114,10 @@ async function listsAction(action,id){
     }
     case 'resetAsk':
       dialog('تهيئة بيانات البرنامج',`<div class="infoline">سيُغلق البرنامج وتُحذف كل بياناته المحلية. لا يمكن التراجع عن هذه العملية.</div><p>ستبقى المودات والنسخ الاحتياطية وملف التشغيل. ستحتاج إلى تحديد المجلدات المخصصة وتسجيل الدخول من جديد. قد تظهر المودات المثبّتة بعد فحص الجهاز مجددًا.</p>
-        <label for="resetWord">اكتب RESET للتأكيد</label><input dir="ltr" autocomplete="off" id="resetWord" placeholder="RESET">`,
+        <label class="pref flex"><input type="checkbox" id="resetUnderstood">${label(83)}</label>`,
         btn('resetData','مسح البيانات والإغلاق','trash-2','red'));
       $('dialog [data-act=resetData]').disabled=true;break;
-    case 'resetData':await call(action,{confirmation:$('#resetWord').value});break;
+    case 'resetData':await call(action,{value:$('#resetUnderstood').checked});break;
     default:await flowAction(action,id);
   }
 }
@@ -127,8 +127,14 @@ document.addEventListener('change',e=>{
     const set=selections(el.dataset.pick);el.checked?set.add(el.value):set.delete(el.value);updateBoxes();
   }
   if(el.id==='listSelect'){listKey=el.value;go('subs');}
-  if(el.id==='language')call('language',{id:el.value}).catch(error);
+  if(el.id==='language'){
+    const draft=db.setupDone?null:Object.fromEntries([...document.querySelectorAll('.onboard [data-switch]')].map(x=>[x.dataset.switch,x.checked]));
+    call('language',{id:el.value,draft,theme:db.theme,pictures:$('#pictures')?.value}).catch(error);
+  }
 });
-document.addEventListener('input',e=>{
-  if(e.target.id==='resetWord')$('dialog [data-act=resetData]').disabled=e.target.value!=='RESET';
+document.addEventListener('DOMContentLoaded',()=>{
+ document.querySelector('dialog').addEventListener('close',()=>{
+   clearInterval(countdown);
+   if(scanning)call('stopScan').catch(()=>{});
+ });
 });

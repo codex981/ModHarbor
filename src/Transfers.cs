@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace ModHarbor;
 
-internal record TransferProgress(long Done,long Total,long BytesPerSecond,int? Seconds,int Percent);
+internal record TransferProgress(long Done,long Total,long BytesPerSecond,int? Seconds,int Percent,int Elapsed=0);
 internal partial class HarborForm
 {
     TransferProgress? transfer;
@@ -51,10 +51,10 @@ internal partial class HarborForm
         foreach(var pair in items)preview[pair.Key]=pair.Value;
         lib.UpdateInfo(ids,items);Save();
         return new{items=extra.Where(items.ContainsKey).Select(id=>items[id]).Concat(requested).ToArray(),
-            skipped=ids.Length-requested.Length, dependencies=children, warnings=items.Values.Where(lib.Warn).Select(i=>i.Id).ToArray(),
+            skipped=ids.Length-requested.Length, dependencies=children, warnings=items.Values.Where(i=>lib.Warn(i)).Select(i=>i.Id).ToArray(),
             incomplete=requested.Any(x=>x.Requires==null),unresolved=children.Count(id=>!items.ContainsKey(id))};
     }
-    Action<long,long> ProgressMeter(CancellationToken token)
+    Action<long,long> ProgressMeter(CancellationToken token,Func<long> reused)
     {
         var timer=Stopwatch.StartNew();
         double last=-1;
@@ -63,9 +63,9 @@ internal partial class HarborForm
             double elapsed=timer.Elapsed.TotalSeconds;
             if(done<total&&elapsed-last<.25)return;
             last=elapsed;
-            long speed=(long)(done/Math.Max(.05,elapsed));
+            long speed=(long)((done-reused())/Math.Max(.05,elapsed));
             int? remaining=speed>0?(int)Math.Min(int.MaxValue,Math.Ceiling((total-done)/(double)speed)):null;
-            transfer=new(done,total,speed,remaining,(int)Math.Clamp(100d*done/total,0,100));
+            transfer=new(done,total,speed,remaining,(int)Math.Clamp(100d*done/total,0,100),(int)elapsed);
             Send(new{transfer});
         };
     }

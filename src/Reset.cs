@@ -38,7 +38,7 @@ internal partial class Library
             if(node.Attributes.HasFlag(FileAttributes.ReadOnly))File.SetAttributes(path,node.Attributes&~FileAttributes.ReadOnly);
             node.Delete();
         }
-        foreach(var name in new[]{"Browser","SteamCMD","Updates"})
+        foreach(var name in new[]{"Browser","SteamCMD","Updates","Partial"})
         {
             var folder=new DirectoryInfo(Path.Combine(root,name));
             if(folder.Exists)Clear(folder);
@@ -53,10 +53,12 @@ internal partial class Library
 internal partial class HarborForm
 {
     internal bool ResetRequested {get;private set;}
-    void ConfirmReset(string confirmation)
+    long resetAfter;
+    void ConfirmReset(bool accepted)
     {
-        if(confirmation!="RESET")throw new IOException("اكتب RESET للتأكيد.");
-        if(running||checking||syncing||installing.Count!=0||automaticBusy||connecting!=null||requestsInFlight>1)
+        if(!accepted||resetAfter==0||Environment.TickCount64<resetAfter)throw new IOException(Word(83));
+        resetAfter=0;
+        if(scanStop!=null||running||checking||syncing||installing.Count!=0||automaticBusy||connecting!=null||requestsInFlight>1)
             throw new IOException("انتظر انتهاء العمليات الجارية ثم أعد المحاولة.");
         schedule.Stop();
         ResetRequested=true;

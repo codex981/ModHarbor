@@ -93,16 +93,24 @@ internal sealed partial class Workshop : IDisposable
             f.time_updated, f.hcontent_file==0?"":f.hcontent_file.ToString(),(long)f.file_size,url,FileName:f.filename??"",
             Requires:f.children.Where(c=>c.file_type!=2&&c.publishedfileid!=0&&c.publishedfileid!=f.publishedfileid)
                 .Select(c=>c.publishedfileid.ToString()).Distinct().ToArray(),
-            Versions:Library.VersionLabels(f.tags.Select(t=>t.tag)),Incompatible:f.incompatible);
+            Versions:Library.VersionLabels(f.tags.Select(t=>t.tag)),Incompatible:f.incompatible,Subscribers:f.lifetime_subscriptions,Up:f.vote_data?.votes_up??0,Down:f.vote_data?.votes_down??0,Created:f.time_created);
     }
-    public async Task<Results> Browse(string game,string text,uint page,string sort)
+    public async Task<Results> Browse(string game,string text,uint page,string sort,uint days=0)
     {
         var app=uint.Parse(Format.Id(game));
         if(text.Length>160 || page is 0 or >1000) throw new IOException("جرّب بحثًا أقصر أو صفحة أخرى.");
-        var r=await published.QueryFiles(new CPublishedFile_QueryFiles_Request {
+        var req=new CPublishedFile_QueryFiles_Request {
             appid=app,search_text=text.Trim(),page=page,numperpage=18,return_details=true,return_children=true,return_tags=true,return_short_description=true,
-            query_type=text.Trim().Length>0?12u:sort switch {"new"=>1u,"updated"=>21u,"trend"=>3u,"popular"=>9u,_=>3u}, days=30
-        });
+            return_vote_data=true,
+            query_type=sort switch {"new"=>1u,"updated"=>21u,"trend"=>3u,"popular"=>9u,"rating"=>0u,"votes"=>11u,
+                _=>text.Trim().Length>0?12u:0u},days=days==0?30u:days
+        };
+        if(days is 1 or 7 or 30 or 365)
+        {
+            var span=new CPublishedFile_QueryFiles_Request.DateRange{timestamp_start=(uint)(Format.Now-days*86400L),timestamp_end=(uint)Format.Now};
+            if(sort=="updated")req.date_range_updated=span;else req.date_range_created=span;
+        }
+        var r=await published.QueryFiles(req);
         if(r.Result!=EResult.OK) throw new IOException("تعذّر تصفح الورشة لهذه اللعبة. "+r.Result);
         return new(r.Body.publishedfiledetails.Select(ConvertFile).OfType<Item>().Where(f=>f.App==game).ToArray(),r.Body.total);
     }
@@ -153,7 +161,7 @@ internal sealed partial class Workshop : IDisposable
         return full;
     }
     static IOException Denied() => new("لم يسمح Steam بتنزيل هذه النسخة. قد تتطلب اللعبة حسابًا يملكها أو قد تكون النسخة غير متاحة.");
-    public async Task<Item> Download(Item item,string folder,IProgress<string> progress,CancellationToken token,Action<long,long>? meter=null)
+    public async Task<Item> Download(Item item,string folder,IProgress<string> progress,CancellationToken token,Action<long,long>? meter=null,PartialDownload? cache=null,Action<long>? reused=null)
     {
         var app=uint.Parse(Format.Id(item.App));
         var mid=ulong.Parse(Format.Id(item.Manifest));
@@ -173,6 +181,7 @@ internal sealed partial class Workshop : IDisposable
         DepotManifest? manifest=null;
         CDN.Server? selected=null;
         string? authToken=null;
+        Exception? lastError=null;
         foreach(var server in servers)
         {
             ct.ThrowIfCancellationRequested();
@@ -190,9 +199,9 @@ internal sealed partial class Workshop : IDisposable
                 if(manifest.ManifestGID!=mid || manifest.DepotID!=depot || manifest.FilenamesEncrypted)throw Denied();
                 selected=server;break;
             }
-            catch(Exception ex) when(ex is HttpRequestException or TimeoutException or SteamKitWebRequestException or IOException) { }
+            catch(Exception ex) when(ex is HttpRequestException or TimeoutException or SteamKitWebRequestException or IOException) {lastError=ex;}
         }
-        if(selected==null||manifest?.Files==null){cachedServers.Remove(app);throw Denied();}
+        if(selected==null||manifest?.Files==null){cachedServers.Remove(app);throw lastError??Denied();}
         var files=manifest.Files.Where(f=>!f.Flags.HasFlag(EDepotFileFlag.Directory)).ToArray();
         long total=files.Sum(f=>checked((long)f.TotalSize)),done=0;
         int shown=-1;meter?.Invoke(0,total);
@@ -212,6 +221,11 @@ internal sealed partial class Workshop : IDisposable
                 if(chunk.UncompressedLength>16*1024*1024 || chunk.Offset!=(ulong)output.Position ||
                     chunk.Offset>f.TotalSize || chunk.UncompressedLength>f.TotalSize-chunk.Offset)throw new IOException("بيانات الملف غير متسقة.");
                 var data=new byte[chunk.UncompressedLength];
+                if(cache!=null&&chunk.ChunkID is {Length:20} keyId&&await cache.Read(keyId,data,ct))
+                {
+                    await output.WriteAsync(data,ct);
+                    done+=data.Length;reused?.Invoke(data.Length);meter?.Invoke(done,total);continue;
+                }
                 int count=0;
                 for(int attempt=0;attempt<3;attempt++)
                 {
@@ -233,6 +247,7 @@ internal sealed partial class Workshop : IDisposable
                     {await Task.Delay(600*(attempt+1),ct);}
                 }
                 if(count!=data.Length)throw new IOException("الملف غير مكتمل.");
+                if(cache!=null&&chunk.ChunkID is {Length:20} chunkId)await cache.Store(chunkId,data,ct);
                 await output.WriteAsync(data,ct);
                 done+=count;meter?.Invoke(done,total);
                 int percent=(int)(100.0*done/Math.Max(1,total));
@@ -241,7 +256,7 @@ internal sealed partial class Workshop : IDisposable
             if((ulong)output.Length!=f.TotalSize)throw new IOException("حجم الملف غير مطابق.");
             output.Position=0;
             if(f.FileHash is {Length:20} && !(await SHA1.HashDataAsync(output,ct)).SequenceEqual(f.FileHash))
-                throw new IOException("فشل التحقق من سلامة ملف المود.");
+            {cache?.Clear();throw new IOException("فشل التحقق من سلامة ملف المود.");}
         }
         return item with {Size=total};
     }

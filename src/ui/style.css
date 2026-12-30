@@ -255,3 +255,46 @@ header .actions,.bulk .actions,.row:has(.meter),.panel .actions,.section .action
 dialog input.grow{min-width:95px}
 #matchText{max-width:100%}
 .lite .hero:before{display:none}
+.noticeBell{width:100%;justify-content:flex-start;margin-bottom:10px;color:var(--weak)}
+.noticeBell b{color:var(--accent);margin-inline-start:auto}
+.stats{font-variant-numeric:tabular-nums}.stats svg{color:var(--accent);width:14px;height:14px}
+#browseDays{max-width:145px}
+.onboard{max-width:790px;padding:22px 30px;gap:12px}
+.onboard .brand{max-height:40px}
+.onboard .setupPrefs{display:grid;grid-template-columns:repeat(auto-fit,minmax(262px,1fr));column-gap:20px}
+.onboard .setupPrefs .pref{border-block-start:1px solid var(--line)}
+.pref span{min-width:155px}.pref small{line-height:1.5}
+.onboard .setupPrefs .pref:nth-child(-n+2){border-block-start:none}
+.onboard .setupPrefs .pref:has(select){grid-column:1/-1}
+.onboard .setupPrefs select{width:160px}
+.onboard .primary{position:sticky;bottom:12px;z-index:5;box-shadow:0 6px 24px var(--bg)}
+#page:has(.onboard){padding:6px 18px 32px}
+#gameShareRows .scroll,.scroll{max-height:40vh;overflow:auto}
+.game .gamePath button{white-space:normal}
+#meter{min-width:210px}.row:has(#meter) .grow{min-width:min(390px,100%)}
+.statline{row-gap:4px}.statline bdi{direction:ltr}
+@media(max-width:1000px){.section.between.wrap{row-gap:12px}.section.between.wrap>.actions{max-width:100%}}
+@media(max-width:825px){.noticeBell span{display:none}.noticeBell{justify-content:center}}
+@media(max-height:760px){.brand{margin-top:0}nav button{min-height:32px;height:37px}.noticeBell{margin:0}.sidebottom nav{margin-top:5px}}
+@media(max-width:940px){.toolbar select{max-width:174px}}
+.cover canvas,.thumb canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.notice .path{margin:4px 0}
+.onboard .setupPrefs{grid-auto-flow:row dense}
+.onboard .setupPrefs .pref:has(select){grid-column:auto;flex-wrap:wrap}
+.onboard .setupPrefs .pref:has(select) select{height:32px}
+.onboard .setupPrefs .pref:has(select) span{min-width:100%}
+.onboard{max-width:900px}
+.onboard .primary{position:static}
+.onboard .setupPrefs .pref{padding:8px 0}
+.onboard .panel,.onboard .setupPrefs{background:var(--bg)}
+@media(min-width:950px){
+ .onboard{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:12px 22px}
+ .onboard>.brand{grid-column:1/-1}
+ .onboard>.col,.onboard>h3,.onboard>.setupPrefs,.onboard>button{grid-column:1/-1}
+ .onboard>.col{display:flex;flex-flow:row wrap;align-items:center;justify-content:space-between}
+ .onboard .setupPrefs .pref:has(select){grid-column:1/-1}
+ .onboard .setupPrefs .pref:has(select) span{min-width:235px}
+ .onboard .setupPrefs .pref:first-child{grid-column:1/-1}
+ .onboard .setupPrefs .pref+.pref{border-top:1px solid var(--line)}
+}
+@media(max-width:940px){.onboard{gap:10px;padding:20px}.onboard .setupPrefs{display:flex;flex-direction:column}}

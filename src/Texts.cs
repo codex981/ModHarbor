@@ -30,7 +30,13 @@ internal static class Texts
     static string Resolve(string key,string lang) =>
         Translations.Value.GetValueOrDefault(lang)?.GetValueOrDefault(key)??
         Translations.Value.GetValueOrDefault("en")?.GetValueOrDefault(key)??key;
-    public static string Translate(string text,string lang)=>lang=="ar"?text:Phrases.Replace(text,m=>Resolve(m.Value,lang));
+    static string Arabic(string text)=>text.Replace("Mod<span>Harbor","مود <span>هاربور")
+        .Replace("ModHarbor","مود هاربور").Replace("GitHub CLI","أداة غيت هب").Replace("GitHub","غيت هب")
+        .Replace("Steam Guard","حارس ستيم").Replace("Steam Workshop","ورشة ستيم").Replace("Steam App ID","رقم اللعبة في ستيم")
+        .Replace("SteamCMD","أداة ستيم").Replace("Steam","ستيم").Replace("Workshop #","الورشة #")
+        .Replace("RimWorld","ريم وورلد").Replace("WebView2","مكوّن عرض الويب").Replace("QR","الاستجابة السريعة")
+        .Replace("Language","اللغة");
+    public static string Translate(string text,string lang)=>lang=="ar"?Arabic(text):Phrases.Replace(text,m=>Resolve(m.Value,lang));
     public static Stream Render(Stream raw,string name,string language)
     {
         if(!Languages.ContainsKey(language))language="ar";
@@ -47,6 +53,7 @@ internal static class Texts
             src=Phrases.Replace(src,m=>JsonEncodedText.Encode(Resolve(m.Value,language)).ToString().Replace("$","\\u0024"));
             src=src.Replace("ar-EG-u-nu-latn",language);
         }
+        else src=Arabic(src);
         return new MemoryStream(Encoding.UTF8.GetBytes(src));
     }
 }

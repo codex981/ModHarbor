@@ -16,9 +16,9 @@ internal partial class Library
         if(text.Trim()=="")return "";
         return VersionLabels([text.Trim()]).FirstOrDefault()??throw new InvalidDataException("1.6 / 1.6.0");
     }
-    internal bool Warn(Item item)
+    internal bool Warn(Item item,bool explicitScan=false)
     {
-        if(!Data.Compatibility)return false;
+        if(!explicitScan&&!Data.Compatibility)return false;
         if(item.Incompatible)return true;
         string version=Data.Games.GetValueOrDefault(item.App)?.GameVersion??"";
         return version!=""&&item.Versions is {Length:>0} tags&&!tags.Any(t=>t==version||version.StartsWith(t+".")||t.StartsWith(version+"."));
@@ -59,7 +59,7 @@ internal partial class Library
         if(string.IsNullOrWhiteSpace(folder)||!Path.IsPathFullyQualified(folder)||folder.StartsWith('\\')||!Directory.Exists(folder)||!OrdinaryPath(folder))return;
         foreach(var g in KnownGames)
         {
-            if(!File.Exists(Path.Combine(folder,g.Exe)))continue;
+            if(!File.Exists(Path.Combine(folder,g.Exe))&&!(g.App=="294100"&&RimRoot(folder)))continue;
             var mods=g.App switch{
                 "108600"=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Zomboid","mods"),
                 "105600"=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"My Games","Terraria","tModLoader","Mods"),

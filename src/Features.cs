@@ -87,11 +87,11 @@ internal partial class HarborForm
             {
                 try
                 {
-                    versions=await Releases.List();
+                    versions=await Releases.List();CheckNewVersion();
                     if(versions.FirstOrDefault() is {Newer:true} next && stagedUpdate!=next.Tag && Data.AutoApp && !Data.Offline)
                     {
                         await Releases.Download(next,Path.Combine(lib.Home,"Updates"));
-                        stagedUpdate=next.Tag;State();
+                        stagedUpdate=next.Tag;Notice(108,next.Tag);State();
                         Send(new {toast="نُزّل تحديث البرنامج وتحقّقنا منه. افتح «تحديثات البرنامج» لتشغيله."});
                     }
                     Send(new {releaseList=versions});
@@ -108,10 +108,24 @@ internal partial class HarborForm
         uint Page()=>uint.TryParse(Read("page"),out var pg)&&pg is >0 and <=1000?pg:1;
         switch(action)
         {
-            case "resetData":ConfirmReset(Read("confirmation"));break;
+            case "armReset":resetAfter=Flag()?Environment.TickCount64+5000:0;return resetAfter!=0;
+            case "resetData":ConfirmReset(Flag());break;
             case "language":
                 if(!Texts.Languages.ContainsKey(id))return false;
-                Data.Language=id;lib.Save();
+                Data.Language=id;
+                Text=id=="ar"?"مود هاربور":"ModHarbor";
+                if(!Data.SetupDone&&req.TryGetProperty("draft",out var draft)&&draft.ValueKind==JsonValueKind.Object)
+                {
+                    Data.Lite=draft.GetProperty("lite").GetBoolean();
+                    Data.Alerts=draft.GetProperty("alerts").GetBoolean();
+                    Data.FindGames=draft.GetProperty("findGames").GetBoolean();
+                    Data.CheckOnStart=draft.GetProperty("check").GetBoolean();
+                    Data.AutoApp=draft.GetProperty("updates").GetBoolean();
+                    Data.Offline=draft.GetProperty("offline").GetBoolean();
+                    SetPictures(Read("pictures"));
+                    if(Read("theme") is "harbor" or "black" or "ocean" or "violet" or "amber")Data.Theme=Read("theme");
+                }
+                lib.Save();
                 BeginInvoke(()=>View.CoreWebView2.Reload());return true;
             case "sync":case "saveList":case "deleteList":case "downloadList":
                 return await ListAction(req,action,id);
@@ -157,7 +171,7 @@ internal partial class HarborForm
             case "workshopBrowse":
             {
                 var cm=await Connect();
-                var result=await cm.Browse(Data.Games[id].Id,Read("text"),Page(),Read("sort"));
+                var result=await cm.Browse(Data.Games[id].Id,Read("text"),Page(),Read("sort"),uint.TryParse(Read("days"),out var d)?d:0);
                 foreach(var i in result.Items)choices[i.Id]=i;
                 return result;
             }
@@ -226,11 +240,14 @@ internal partial class HarborForm
                 if(job.Account && !cm.Signed)throw new IOException("أعد تسجيل الدخول بحساب Steam.");
                 temp=Path.Combine(lib.Home,"Transfer",Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(temp);
-                download=await cm.Download(item,temp,progress,ct,ProgressMeter(ct));
+                long reused=0;
+                var cache=Cache(item);
+                if(cache?.HasData==true){phase=Word(112);State();}
+                download=await cm.Download(item,temp,progress,ct,ProgressMeter(ct,()=>reused),cache,n=>reused+=n);
                 source=temp;
             }
-            catch(Exception ex)when(!job.Account&&!job.Historical&&!ct.IsCancellationRequested&&!Data.Offline&&
-                ex is IOException or HttpRequestException or TimeoutException or SteamKit2.SteamKitWebRequestException or OperationCanceledException)
+            catch(Exception ex)when(!job.Account&&!job.Historical&&!ct.IsCancellationRequested&&!Data.Offline&&Cache(item)?.HasData!=true&&
+                !NetworkFailure(ex)&&ex is IOException or HttpRequestException or TimeoutException or SteamKit2.SteamKitWebRequestException or OperationCanceledException)
             {
                 transfer=null;State();
                 (download,source)=await Steam.Fetch(Path.Combine(lib.Home,"SteamCMD"),item,progress,ct);
