@@ -23,7 +23,7 @@ try {
         $remote = gh api "repos/$repo/commits/main" --jq .sha
         if ($LASTEXITCODE -or $remote -ne $head) { throw 'Push HEAD to main before publishing' }
         $visibility = gh repo view $repo --json visibility --jq .visibility
-        if ($LASTEXITCODE -or $visibility -ne 'PRIVATE') { throw 'Expected a private repository' }
+        if ($LASTEXITCODE -or $visibility -ne 'PUBLIC') { throw 'Expected a public repository' }
         gh release create $tag $asset --repo $repo --target $head --title "ModHarbor $tag" --notes-file $notes
         if ($LASTEXITCODE) { throw 'Release creation failed' }
     }

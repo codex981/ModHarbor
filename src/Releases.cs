@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -11,35 +10,8 @@ internal static class Releases
     internal const string Repo = "codex981/ModHarbor";
     internal static readonly Version Current = typeof(Releases).Assembly.GetName().Version!;
     internal static string VersionString => Current.ToString(3);
-    static string Cli()
-    {
-        foreach (var root in new[]{Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.LocalApplicationData})
-        {
-            var path = Path.Combine(Environment.GetFolderPath(root), "GitHub CLI", "gh.exe");
-            if (File.Exists(path)) return path;
-        }
-        throw new IOException("ثبّت GitHub CLI ثم سجّل الدخول عبر gh auth login بحساب له صلاحية الوصول.");
-    }
-    static async Task<string> Run(TimeSpan timeout, params string[] args)
-    {
-        var start = new ProcessStartInfo(Cli())
-        {
-            UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
-            StandardOutputEncoding = System.Text.Encoding.UTF8, WorkingDirectory = Environment.SystemDirectory
-        };
-        start.Environment["GH_PROMPT_DISABLED"] = "1";
-        start.Environment["GH_HOST"] = "github.com";
-        foreach (var arg in args) start.ArgumentList.Add(arg);
-        using var proc = Process.Start(start)!;
-        using var limit = new CancellationTokenSource(timeout);
-        using var stop = limit.Token.Register(() => {try {proc.Kill(true);} catch { }});
-        var output = proc.StandardOutput.ReadToEndAsync();
-        var errors = proc.StandardError.ReadToEndAsync();
-        await proc.WaitForExitAsync(limit.Token);
-        await errors;
-        if (proc.ExitCode != 0) throw new IOException("تعذّر الاتصال بالمستودع الخاص. تحقّق من الشبكة وصلاحيات الحساب عبر gh auth status.");
-        return await output;
-    }
+    static readonly HttpClient Web = new() { Timeout=TimeSpan.FromMinutes(15) };
+    static Releases() => Web.DefaultRequestHeaders.UserAgent.ParseAdd("ModHarbor/"+VersionString);
 
     internal static List<Release> Parse(string data)
     {
@@ -59,7 +31,12 @@ internal static class Releases
         }
         return list.OrderByDescending(x => x.version).Select(x => x.release).ToList();
     }
-    internal static async Task<List<Release>> List() => Parse(await Run(TimeSpan.FromSeconds(40), "api", $"repos/{Repo}/releases?per_page=50"));
+    internal static async Task<List<Release>> List()
+    {
+        using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(35));
+        try { return Parse(await Web.GetStringAsync($"https://api.github.com/repos/{Repo}/releases?per_page=50",timeout.Token)); }
+        catch(HttpRequestException) {throw new IOException("تعذّر الاتصال بإصدارات GitHub. حاول لاحقًا.");}
+    }
 
     internal static async Task<string> Download(Release release, string parent)
     {
@@ -71,8 +48,17 @@ internal static class Releases
             var staging = Directory.CreateTempSubdirectory("ModHarbor-").FullName;
             try
             {
-                await Run(TimeSpan.FromMinutes(15), "release", "download", release.Tag, "--repo", Repo, "--pattern", "ModHarbor.exe", "--dir", staging);
                 var file = Path.Combine(staging, "ModHarbor.exe");
+                using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(15));
+                try
+                {
+                    using var response=await Web.GetAsync($"https://github.com/{Repo}/releases/download/{release.Tag}/ModHarbor.exe",
+                        HttpCompletionOption.ResponseHeadersRead,timeout.Token);
+                    response.EnsureSuccessStatusCode();
+                    await using var dest=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None,65536,true);
+                    await response.Content.CopyToAsync(dest,timeout.Token);
+                }
+                catch(HttpRequestException){throw new IOException("تعذّر تنزيل ملف الإصدار من GitHub.");}
                 await Verify(file, release.Digest);
                 Directory.CreateDirectory(dir);
                 File.Move(file, exe, false);

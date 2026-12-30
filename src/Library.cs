@@ -26,13 +26,18 @@ internal record Install(Item Local, string Path, string Source, long Added, Item
         Local.Manifest.Length > 0 && Local.Manifest != Online.Manifest));
 }
 internal record Entry(Item Item, string Kind, long Date, string Path = "", string Error = "", string Backup = "", Item? Previous = null);
-internal record Job(Item Item, string Root);
+internal record Job(Item Item, string Root, bool Historical=false, bool Account=false, bool Automatic=false);
 internal class Catalog
 {
     public Dictionary<string, Game> Games { get; set; } = [];
     public Dictionary<string, Install> Mods { get; set; } = [];
     public List<Entry> History { get; set; } = [];
     public List<Job> Queue { get; set; } = [];
+    public HashSet<string> Hidden {get;set;} = [];
+    public HashSet<string> Pinned {get;set;} = [];
+    public bool Offline {get;set;}
+    public bool AutoMods {get;set;}
+    public bool AutoApp {get;set;}
     public long LastCheck { get; set; }
     public bool CheckOnStart { get; set; }
 }
@@ -41,6 +46,7 @@ internal class Library
 {
     internal readonly string Home;
     internal readonly Catalog Data;
+    internal readonly Dictionary<string,Install> Subscriptions=[];
     internal readonly Dictionary<string, string> Covers = [];
     internal string Root(Game game) => game.Folder != "" ? game.Folder : Path.Combine(Home, "Mods", Format.Id(game.Id));
 
@@ -91,9 +97,31 @@ internal class Library
         }
         return items;
     }
+    // Some games store a display title alongside the installed mod. Only read bounded, local metadata.
+    internal static string LocalTitle(string path,string fallback)
+    {
+        if(!fallback.StartsWith("Workshop #",StringComparison.Ordinal))return fallback;
+        try
+        {
+            if(new DirectoryInfo(path).LinkTarget!=null)return fallback;
+            var file=new FileInfo(Path.Combine(path,"project.json"));
+            if(file.LinkTarget==null && file.Exists && file.Length is >0 and <=524288)
+            {
+                using var stream=file.OpenRead();
+                using var project=JsonDocument.Parse(stream,new JsonDocumentOptions{AllowTrailingCommas=true,CommentHandling=JsonCommentHandling.Skip});
+                if(project.RootElement.ValueKind==JsonValueKind.Object && project.RootElement.TryGetProperty("title",out var name)
+                    && name.ValueKind==JsonValueKind.String && name.GetString()?.Trim() is {Length: >0 and <=220} title)
+                    return title;
+            }
+        }
+        catch(Exception ex) when(ex is IOException or JsonException or UnauthorizedAccessException) {}
+        return fallback;
+    }
+
     internal static string? SteamRoot => Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as string;
     internal void Detect(string? steam)
     {
+        Subscriptions.Clear();
         if (string.IsNullOrEmpty(steam) || !Directory.Exists(steam)) return;
         var libraries = new HashSet<string>(StringComparer.OrdinalIgnoreCase){Path.GetFullPath(steam)};
         var config = Path.Combine(steam, "steamapps", "libraryfolders.vdf");
@@ -130,8 +158,10 @@ internal class Library
                         var dir = Path.Combine(workshop, "content", id, mid);
                         if (!Directory.Exists(dir)) continue;
                         var old = Data.Mods.GetValueOrDefault(mid);
+                        var local=info with {Title=LocalTitle(dir,old?.Local.Title??info.Title),Image=old?.Local.Image??""};
+                        Subscriptions[mid]=new(local,dir,"steam",old?.Added??Format.Now);
                         if (old == null || old.Source == "steam")
-                            Data.Mods[mid] = new(info with {Title = old?.Local.Title ?? info.Title, Image = old?.Local.Image ?? ""},
+                            Data.Mods[mid] = new(local,
                                 dir, "steam", old?.Added ?? Format.Now, old?.Online, old?.Checked ?? 0, old?.Unavailable ?? false);
                     }
                 }
@@ -149,11 +179,15 @@ internal class Library
         {
             var id = Path.GetFileName(folder);
             if (!Format.Valid(id) || Data.Mods.ContainsKey(id) || (File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0) continue;
-            Data.Mods[id] = new(new(id, g.Id, "Workshop #" + id), folder, "manual", Format.Now);
+            Data.Mods[id] = new(new(id, g.Id, LocalTitle(folder,"Workshop #" + id)), folder, "manual", Format.Now);
             count++;
         }
         return count;
     }
+    internal bool CanAuto(Install m) => Data.AutoMods && !Data.Offline && m.Update && !m.Missing &&
+        m.Source=="managed" && !Data.Hidden.Contains(m.Local.App) && !Data.Pinned.Contains(m.Local.Id) &&
+        !Data.Queue.Any(j=>j.Item.Id==m.Local.Id) && Data.Games.TryGetValue(m.Local.App,out var game) &&
+        Format.Same(m.Path,Path.Combine(Root(game),m.Local.Id));
     internal void UpdateInfo(IEnumerable<string> ids, Dictionary<string, Item> items)
     {
         foreach (var id in ids)
@@ -180,7 +214,7 @@ internal static class Installer
         if (!Path.IsPathFullyQualified(folder) || folder.StartsWith(@"\") || Format.Same(folder, Path.GetPathRoot(folder)!))
             throw new IOException("اختر مجلدًا محليًا مخصصًا للمودات.");
         folder = Path.GetFullPath(folder);
-        if (Format.Inside(folder, Path.Combine(home, "SteamCMD")) || Format.Inside(folder, Path.Combine(home, "Browser")) ||
+        if (Format.Inside(folder, Path.Combine(home, "SteamCMD")) || Format.Inside(folder, Path.Combine(home, "Browser")) || Format.Inside(folder, Path.Combine(home, "Transfer")) ||
             Regex.IsMatch(folder, @"[\\/]steamapps[\\/]workshop([\\/]|$)", RegexOptions.IgnoreCase))
             throw new IOException("لا يمكن الكتابة في مكتبة Steam أو ملفات التشغيل. اختر مجلد مودات مستقلًا.");
         NoLink(folder);

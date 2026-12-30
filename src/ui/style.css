@@ -158,3 +158,25 @@ dialog .error{margin-top:12px}
 
 
 #url:placeholder-shown{text-align:right}
+aside{padding-top:23px}.brand{margin-bottom:27px}nav{gap:4px}nav button{height:43px}
+.account{margin:0 4px 13px}.account button{width:100%;gap:10px}
+.sidebottom{padding-top:20px}
+.removeGame{position:absolute;z-index:2;top:9px;left:9px;width:29px;height:29px;border-radius:8px;background:#07131bbe;color:#edf1f7;opacity:.86;border:1px solid #ffffff1c;box-shadow:0 1px 6px #02080c40}
+.removeGame svg{width:16px;height:16px}
+.removeGame:hover{background:#662836;color:white;border-color:#ee9a9666}
+.shopCard{overflow:hidden;border:1px solid var(--line);background:var(--panel);border-radius:15px}
+.shopCard .cover{aspect-ratio:2}.shopCard>.col{padding:14px 16px;gap:8px}
+.shopCard h3{text-align:right;font-family:"Segoe UI",Plex,sans-serif}
+.qr{margin:4px auto;display:flex;align-items:center;justify-content:center;gap:10px}
+.qr img{width:230px;max-width:60vw;border-radius:12px;image-rendering:pixelated;background:white}
+#matches:empty{display:none}
+.revision{background:#101721;padding:13px 15px;border-radius:10px}
+.revision h3{font-size:15px}
+.revision summary{cursor:pointer;font-size:14px;color:var(--accent);margin-top:7px}
+.revision pre{font-size:13px;overflow-wrap:anywhere}
+dialog .scroll{max-height:49vh}
+dialog:has(.revision){width:min(610px,94vw)}
+dialog:has(.revision) .scroll{max-height:55vh}
+@media(max-height:710px){.sidebottom{padding-top:14px}.brand{margin-bottom:14px}nav button{height:38px}.version{margin-top:10px;padding-top:10px}aside{padding-block:15px}.navlabel{display:none}}
+@media(max-width:825px){.account button{font-size:0;gap:0;padding:0}.account{margin-inline:0}}
+.inset input:focus-visible{outline:none}

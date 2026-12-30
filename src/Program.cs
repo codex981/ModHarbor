@@ -24,7 +24,7 @@ internal static class Program
     }
 }
 
-internal class HarborForm : Form
+internal partial class HarborForm : Form
 {
     const string Origin = "https://modharbor.local/";
     internal readonly WebView2 View = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(12,16,22) };
@@ -58,8 +58,11 @@ internal class HarborForm : Form
                 Close();
             }
         };
+        schedule.Tick+=async (_,_)=>await Automatic(false);
+        FormClosed+=(_,_)=>{schedule.Dispose();Disconnect();};
         FormClosing += (_, e) =>
         {
+            if(installing.Count!=0){e.Cancel=true;MessageBox.Show("انتظر انتهاء النسخ المحلي.",Text);return;}
             if (running)
             {
                 e.Cancel = true;
@@ -82,9 +85,14 @@ internal class HarborForm : Form
         core.Settings.AreBrowserAcceleratorKeysEnabled = false;
         core.NewWindowRequested += (_,e) => e.Handled = true;
         core.NavigationStarting += (_,e) => e.Cancel = e.Uri != Origin;
-        core.AddWebResourceRequestedFilter(Origin+"*",CoreWebView2WebResourceContext.All);
+        core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All);
         core.WebResourceRequested += (_,e) =>
         {
+            if(!e.Request.Uri.StartsWith(Origin,StringComparison.OrdinalIgnoreCase))
+            {
+                if(Data.Offline)e.Response=env.CreateWebResourceResponse(null,403,"Local mode","");
+                return;
+            }
             var name = new Uri(e.Request.Uri).AbsolutePath.TrimStart('/');
             if (name == "") name = "index.html";
             Stream? stream = null;
@@ -124,13 +132,15 @@ internal class HarborForm : Form
         UnauthorizedAccessException => "لا توجد صلاحية للكتابة هنا. اختر مجلدًا آخر.",
         OperationCanceledException => "أُلغيت العملية أو انتهت مهلة الاتصال.",
         KeyNotFoundException or JsonException => "لم تتوفر بيانات صالحة. حاول مجددًا.",
-        _ => e.Message
+        IOException or InvalidDataException => e.Message,
+        _ => "لم تكتمل العملية. تحقّق من اتصال Steam وصلاحية الوصول ثم أعد المحاولة."
     };
     void Send(object data)
     {
         if (!IsDisposed && !View.IsDisposed) View.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(data, Format.Json));
     }
     void State() => Send(new { data = Data, running, paused, checking, phase, home = lib.Home, covers = lib.Covers.Keys,
+        signed=Signed, subscriptions=lib.Subscriptions.Values, stagedUpdate,
         version = Releases.VersionString, ready = File.Exists(Path.Combine(lib.Home,"SteamCMD","steamcmd.exe")) });
     void Save() { lib.Save(); State(); }
     static void Open(string url) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
@@ -144,15 +154,16 @@ internal class HarborForm : Form
         using var picker = new FolderBrowserDialog {Description=title, UseDescriptionForTitle=true, InitialDirectory=initial, ShowNewFolderButton=true};
         return picker.ShowDialog(this)==DialogResult.OK ? picker.SelectedPath : null;
     }
-    async Task Check(string app)
+    async Task Check(string app,bool automatic=false)
     {
+        RequireOnline();
         if (checking) throw new IOException("الفحص جارٍ بالفعل.");
         checking = true; State();
         try
         {
             lib.Detect(Library.SteamRoot);
-            var ids = Data.Mods.Values.Where(m => app=="" || m.Local.App==app).Select(m=>m.Local.Id).ToArray();
-            var items = await Steam.Details(ids);
+            var ids = Data.Mods.Values.Where(m => (app=="" || m.Local.App==app) && !Data.Hidden.Contains(m.Local.App) && (!automatic||Data.CheckOnStart||m.Source=="managed")).Select(m=>m.Local.Id).ToArray();
+            var items = Signed?await session!.Info(ids):await Steam.Details(ids);
             lib.UpdateInfo(ids,items);
             if (app == "") Data.LastCheck = Format.Now;
             lib.Save();
@@ -163,22 +174,26 @@ internal class HarborForm : Form
     {
         string Get(string name) => req.TryGetProperty(name,out var value) ? value.ToString() : "";
         var id = Get("id");
-        switch (Get("action"))
+        var action=Get("action");
+        if(action is "check" or "preview" or "workshop" or "browse" or "github" or "releases" or "upgrade" or "enqueue" or "pause")
+            RequireOnline();
+        switch (action)
         {
             case "init":
-                State(); return Data.CheckOnStart;
+                State();schedule.Start();_=Automatic(true);return false;
             case "check":
-                await Check(id); return Data.Mods.Values.Count(m => (id=="" || m.Local.App==id) && m.Update);
+                await Check(id); return Data.Mods.Values.Count(m => (id=="" || m.Local.App==id) && !Data.Hidden.Contains(m.Local.App) && m.Update);
             case "startup": Data.CheckOnStart = req.GetProperty("value").GetBoolean(); Save(); break;
             case "paste": return Clipboard.ContainsText() ? Clipboard.GetText() : "";
             case "preview":
             {
                 var ids = await Steam.Expand(Steam.Parse(Get("text")));
-                var details = await Steam.Details(ids);
+                RequireOnline();
+                var details = Signed?await session!.Info(ids):await Steam.Details(ids);
                 if (details.Count==0) throw new IOException("لا توجد مودات متاحة بهذه الأرقام. تأكّد من أن الصفحة عامة.");
                 var missing = details.Values.Select(m=>m.App).Distinct().Where(a=>!Data.Games.ContainsKey(a)).ToArray();
                 var games = new List<Game>();
-                foreach (var group in missing.Chunk(5)) games.AddRange(await Task.WhenAll(group.Select(Steam.Lookup)));
+                foreach (var group in missing.Chunk(5)){RequireOnline();games.AddRange(await Task.WhenAll(group.Select(Steam.Lookup)));}
                 foreach (var game in games) Data.Games.TryAdd(game.Id,game);
                 preview.Clear();
                 foreach (var (key,item) in details) preview[key]=item;
@@ -188,9 +203,10 @@ internal class HarborForm : Form
             case "add":
             {
                 var key = Format.Id(id.Trim());
-                if (Data.Games.TryGetValue(key,out var existing)) return existing.Id;
+                if(!uint.TryParse(key,out _))throw new IOException("رقم اللعبة غير صالح.");
+                if (Data.Games.TryGetValue(key,out var existing)){Data.Hidden.Remove(key);Save();return existing.Id;}
                 var name = Get("name").Trim();
-                Game game = name.Length == 0 ? await Steam.Lookup(key) : new Game(key,name[..Math.Min(120,name.Length)]);
+                Game game = name.Length == 0 ? (Data.Offline?new Game(key,"Steam #"+key):await Steam.Lookup(key)) : new Game(key,name[..Math.Min(120,name.Length)]);
                 Data.Games.TryAdd(key,game); Save(); return key;
             }
             case "pick": case "reset":
@@ -212,7 +228,6 @@ internal class HarborForm : Form
             case "workshop": Open(Steam.Workshop+Format.Id(id)); break;
             case "browse": Open("https://steamcommunity.com/workshop/"+(id==""?"":"browse/?appid="+Format.Id(id)));break;
             case "github": Open("https://github.com/"+Releases.Repo+"/releases");break;
-            case "gh": Open("https://cli.github.com/");break;
             case "releases": versions=await Releases.List();return versions;
             case "upgrade":
             {
@@ -228,31 +243,33 @@ internal class HarborForm : Form
                 foreach (var value in req.GetProperty("ids").EnumerateArray())
                 {
                     var key = Format.Id(value.GetString());
-                    if (Data.Queue.Any(j=>j.Item.Id==key) || jobs.Any(j=>j.Item.Id==key)) continue;
+                    if (installing.Contains(key) || Data.Queue.Any(j=>j.Item.Id==key) || jobs.Any(j=>j.Item.Id==key)) continue;
                     var item = preview.TryGetValue(key,out var i) ? i : Data.Mods[key].Online ?? Data.Mods[key].Local;
                     var target = Installer.ValidateRoot(lib.Root(Data.Games[item.App]),lib.Home);
-                    jobs.Add(new(item,target));
+                    jobs.Add(new(item,target,Account:Signed));
                 }
                 Data.Queue.AddRange(jobs);Save();
                 if (!paused) _ = Pump();
                 return jobs.Count;
             }
-            case "pause": paused=!paused;State();if (!paused) _=Pump();break;
+            case "pause":
+                if(paused && Data.Queue.Any(j=>j.Account) && !Signed)throw new IOException("سجّل الدخول لاستئناف مهام الحساب.");
+                paused=!paused;State();if (!paused) _=Pump();break;
             case "cancel":
                 if (running && Data.Queue.FirstOrDefault()?.Item.Id==id) active?.Cancel();
                 else {Data.Queue.RemoveAll(j=>j.Item.Id==id);Save();}
                 break;
             case "restore":
             {
-                if (Data.Queue.Any(j=>j.Item.Id==id)) throw new IOException("انتظر اكتمال التنزيل.");
+                if (installing.Contains(id)||Data.Queue.Any(j=>j.Item.Id==id)) throw new IOException("انتظر اكتمال التنزيل.");
                 var m = Data.Mods[id];
-                var entry = Data.History.FirstOrDefault(h=>h.Item.Id==id && h.Path==m.Path && h.Previous!=null && Directory.Exists(h.Backup))
+                var entry = Data.History.FirstOrDefault(h=>h.Item.Id==id && h.Path==m.Path && h.Previous!=null && Directory.Exists(h.Backup) && (Get("key")=="" || Path.GetFileName(h.Backup)==Get("key")))
                     ?? throw new IOException("لا توجد نسخة احتياطية متاحة.");
-                Remember(Installer.Revert(entry,m),m.Online); Save(); break;
+                Remember(Installer.Revert(entry,m),m.Online); Data.Pinned.Add(id);Save(); break;
             }
             case "export":
             {
-                var mods = Data.Mods.Values.Where(m=>id=="" || m.Local.App==id).ToArray();
+                var mods = Data.Mods.Values.Where(m=>!Data.Hidden.Contains(m.Local.App) && (id=="" || m.Local.App==id)).ToArray();
                 if (mods.Length==0) throw new IOException("لا توجد روابط للتصدير.");
                 using var save = new SaveFileDialog {FileName="Workshop"+(id!=""?"-"+id:"")+".txt", Filter="Text (*.txt)|*.txt"};
                 if (save.ShowDialog(this)!=DialogResult.OK) return false;
@@ -267,10 +284,11 @@ internal class HarborForm : Form
                 return File.ReadAllText(open.FileName);
             }
             case "license":
-                return string.Join("\n\n",new[]{"Plex","Lucide","WebView2","WebView2Notice","Dotnet","Desktop","DotnetNotices"}.Select(x=>{
+                return string.Join("\n\n",new[]{"Plex","Lucide","WebView2","WebView2Notice","Dotnet","Desktop","DotnetNotices","SteamKit","SteamKitNotices","LGPL","QRCoder","ZstdSharp","Protobuf","Apache"}.Select(x=>{
                     using var input=typeof(Program).Assembly.GetManifestResourceStream("ModHarbor.ui."+x+".txt");
                     return input==null?"":x+"\n"+new StreamReader(input).ReadToEnd();
                 }));
+            default: return await Feature(req,action,id);
         }
         return null;
     }
@@ -281,23 +299,20 @@ internal class HarborForm : Form
     }
     async Task Pump()
     {
-        if (running || paused || Data.Queue.Count==0) return;
+        if (Data.Offline || running || paused || Data.Queue.Count==0) return;
         running=true;
         try
         {
             while (!paused && Data.Queue.Count>0)
             {
                 var job = Data.Queue[0]; var item = job.Item;
+                if(job.Account && !Signed){paused=true;Send(new {toast="سجّل الدخول ثم استأنف القائمة.",failed=true});break;}
                 active = new(); var cts=active;
                 phase="تجهيز التنزيل"; State();
                 try
                 {
                     var progress = new Progress<string>(s=>{if(cts==active) {phase=s;Send(new {progress=s});}});
-                    var (download,source) = await Steam.Fetch(Path.Combine(lib.Home,"SteamCMD"),item,progress,cts.Token);
-                    phase="تثبيت الملفات";State();
-                    var old=Data.Mods.GetValueOrDefault(item.Id);
-                    var entry=await Task.Run(()=>Installer.Deploy(download,source,Installer.ValidateRoot(job.Root,lib.Home),old,cts.Token));
-                    Remember(entry,download.Time>item.Time ? download:item);
+                    await InstallJob(job,progress,cts.Token);
                     Send(new {toast="اكتمل تثبيت "+item.Title});
                 }
                 catch (Exception e)

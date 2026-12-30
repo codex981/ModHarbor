@@ -75,6 +75,16 @@ internal static class Steam
         }
         return ids;
     }
+    internal static async Task<Game[]> Search(string term)
+    {
+        term=term.Trim();
+        if(term.Length is <2 or >100)throw new IOException("اكتب حرفين على الأقل من اسم اللعبة.");
+        var url="https://store.steampowered.com/api/storesearch/?term="+Uri.EscapeDataString(term)+"&cc=us&l=english";
+        using var data=JsonDocument.Parse(await Http.GetStringAsync(url));
+        return data.RootElement.GetProperty("items").EnumerateArray()
+            .Where(i=>Value(i,"type")=="app" && Format.Valid(Value(i,"id")))
+            .Select(i=>new Game(Value(i,"id"),Value(i,"name"))).DistinctBy(g=>g.Id).Take(15).ToArray();
+    }
     internal static async Task<Game> Lookup(string id)
     {
         Format.Id(id);
