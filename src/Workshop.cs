@@ -21,6 +21,8 @@ internal sealed partial class Workshop : IDisposable
     readonly TaskCompletionSource<EResult> logged = new(TaskCreationOptions.RunContinuationsAsynchronously);
     readonly Dictionary<uint,uint> depots = [];
     readonly PublishedFile published;
+    readonly Dictionary<uint,CDN.Server[]> cachedServers=[];
+    CDN.Client? downloadClient;
     public bool Signed {get; private set;}
     public bool Ready => logged.Task.IsCompletedSuccessfully && logged.Task.Result==EResult.OK && !lifetime.IsCancellationRequested;
     public Action? OnDisconnected;
@@ -48,6 +50,7 @@ internal sealed partial class Workshop : IDisposable
     {
         OnDisconnected=null;
         lifetime.Cancel();
+        downloadClient?.Dispose();downloadClient=null;
         client.Disconnect();
     }
     public async Task Connect(IProgress<string>? qr, CancellationToken cancel)
@@ -85,16 +88,19 @@ internal sealed partial class Workshop : IDisposable
     {
         if (f.publishedfileid==0 || f.consumer_appid==0 || f.file_type==2 || f.result!=1) return null;
         var url=f.preview_url??"";
-        if (!url.StartsWith("https://",StringComparison.OrdinalIgnoreCase)) url="";
+        if (!Steam.IsImage(url)) url="";
         return new(f.publishedfileid.ToString(),f.consumer_appid.ToString(),f.title??"Workshop #"+f.publishedfileid,
-            f.time_updated, f.hcontent_file==0?"":f.hcontent_file.ToString(),(long)f.file_size,url);
+            f.time_updated, f.hcontent_file==0?"":f.hcontent_file.ToString(),(long)f.file_size,url,FileName:f.filename??"",
+            Requires:f.children.Where(c=>c.file_type!=2&&c.publishedfileid!=0&&c.publishedfileid!=f.publishedfileid)
+                .Select(c=>c.publishedfileid.ToString()).Distinct().ToArray(),
+            Versions:Library.VersionLabels(f.tags.Select(t=>t.tag)),Incompatible:f.incompatible);
     }
     public async Task<Results> Browse(string game,string text,uint page,string sort)
     {
         var app=uint.Parse(Format.Id(game));
         if(text.Length>160 || page is 0 or >1000) throw new IOException("جرّب بحثًا أقصر أو صفحة أخرى.");
         var r=await published.QueryFiles(new CPublishedFile_QueryFiles_Request {
-            appid=app,search_text=text.Trim(),page=page,numperpage=18,return_details=true,return_short_description=true,
+            appid=app,search_text=text.Trim(),page=page,numperpage=18,return_details=true,return_children=true,return_tags=true,return_short_description=true,
             query_type=text.Trim().Length>0?12u:sort switch {"new"=>1u,"updated"=>21u,"trend"=>3u,"popular"=>9u,_=>3u}, days=30
         });
         if(r.Result!=EResult.OK) throw new IOException("تعذّر تصفح الورشة لهذه اللعبة. "+r.Result);
@@ -105,7 +111,7 @@ internal sealed partial class Workshop : IDisposable
         Dictionary<string,Item> found=[];
         foreach(var batch in ids.Distinct().Chunk(50))
         {
-            var req=new CPublishedFile_GetDetails_Request();
+            var req=new CPublishedFile_GetDetails_Request{includechildren=true,includetags=true};
             req.publishedfileids.AddRange(batch.Select(x=>ulong.Parse(Format.Id(x))));
             var resp=await published.GetDetails(req);
             if(resp.Result!=EResult.OK)throw new IOException("تعذّر الوصول إلى تفاصيل المودات.");
@@ -147,7 +153,7 @@ internal sealed partial class Workshop : IDisposable
         return full;
     }
     static IOException Denied() => new("لم يسمح Steam بتنزيل هذه النسخة. قد تتطلب اللعبة حسابًا يملكها أو قد تكون النسخة غير متاحة.");
-    public async Task<Item> Download(Item item,string folder,IProgress<string> progress,CancellationToken token)
+    public async Task<Item> Download(Item item,string folder,IProgress<string> progress,CancellationToken token,Action<long,long>? meter=null)
     {
         var app=uint.Parse(Format.Id(item.App));
         var mid=ulong.Parse(Format.Id(item.Manifest));
@@ -156,13 +162,14 @@ internal sealed partial class Workshop : IDisposable
         progress.Report("التحقق من إتاحة النسخة عبر Steam");
         var depot=await WorkshopDepot(app).WaitAsync(ct);
         var content=client.GetHandler<SteamContent>()!;
-        var key=await client.GetHandler<SteamApps>()!.GetDepotDecryptionKey(depot,app);
+        var key=await client.GetHandler<SteamApps>()!.GetDepotDecryptionKey(depot,app).ToTask().WaitAsync(ct);
         if(key.Result!=EResult.OK) throw Denied();
         var code=await content.GetManifestRequestCode(depot,app,mid).WaitAsync(ct);
         if(code==0)throw Denied();
-        var servers=(await content.GetServersForSteamPipe().WaitAsync(ct)).Where(x=>
+        if(!cachedServers.TryGetValue(app,out var servers))
+            servers=cachedServers[app]=(await content.GetServersForSteamPipe().WaitAsync(ct)).Where(x=>
             x.Host!=null && (x.Type is "SteamCache" or "CDN") && (x.AllowedAppIds.Length==0||x.AllowedAppIds.Contains(app))).Take(5).ToArray();
-        using var cdn=new CDN.Client(client);
+        var cdn=downloadClient??=new CDN.Client(client);
         DepotManifest? manifest=null;
         CDN.Server? selected=null;
         string? authToken=null;
@@ -183,12 +190,12 @@ internal sealed partial class Workshop : IDisposable
                 if(manifest.ManifestGID!=mid || manifest.DepotID!=depot || manifest.FilenamesEncrypted)throw Denied();
                 selected=server;break;
             }
-            catch(Exception ex) when(ex is HttpRequestException or TimeoutException or SteamKitWebRequestException) { }
+            catch(Exception ex) when(ex is HttpRequestException or TimeoutException or SteamKitWebRequestException or IOException) { }
         }
-        if(selected==null||manifest?.Files==null)throw Denied();
+        if(selected==null||manifest?.Files==null){cachedServers.Remove(app);throw Denied();}
         var files=manifest.Files.Where(f=>!f.Flags.HasFlag(EDepotFileFlag.Directory)).ToArray();
         long total=files.Sum(f=>checked((long)f.TotalSize)),done=0;
-        int shown=-1;
+        int shown=-1;meter?.Invoke(0,total);
         if(files.Length==0)throw new IOException("لا توجد ملفات للإصدار المطلوب.");
         var paths=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach(var f in files)
@@ -208,13 +215,26 @@ internal sealed partial class Workshop : IDisposable
                 int count=0;
                 for(int attempt=0;attempt<3;attempt++)
                 {
-                    try {count=await cdn.DownloadDepotChunkAsync(depot,chunk,selected,data,key.DepotKey,null,authToken).WaitAsync(ct);break;}
+                    try
+                    {
+                        var alternate=attempt==0?selected:servers.Where(s=>s.Host!=selected.Host).ElementAtOrDefault(attempt-1)??selected;
+                        string? ticket=alternate==selected?authToken:null;
+                        try{count=await cdn.DownloadDepotChunkAsync(depot,chunk,alternate,data,key.DepotKey,null,ticket).WaitAsync(ct);}
+                        catch(SteamKitWebRequestException e)when(e.StatusCode==System.Net.HttpStatusCode.Forbidden&&alternate!=selected)
+                        {
+                            var permission=await content.GetCDNAuthToken(app,depot,alternate.Host!).WaitAsync(ct);
+                            if(permission.Result!=EResult.OK)throw;
+                            ticket=permission.Token;
+                            count=await cdn.DownloadDepotChunkAsync(depot,chunk,alternate,data,key.DepotKey,null,ticket).WaitAsync(ct);
+                        }
+                        selected=alternate;authToken=ticket;break;
+                    }
                     catch(Exception ex) when (attempt<2 && ex is HttpRequestException or SteamKitWebRequestException or TimeoutException)
                     {await Task.Delay(600*(attempt+1),ct);}
                 }
                 if(count!=data.Length)throw new IOException("الملف غير مكتمل.");
                 await output.WriteAsync(data,ct);
-                done+=count;
+                done+=count;meter?.Invoke(done,total);
                 int percent=(int)(100.0*done/Math.Max(1,total));
                 if(shown!=percent)progress.Report("تنزيل النسخة · "+(shown=percent)+"%");
             }

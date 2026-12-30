@@ -16,7 +16,7 @@ internal partial class Library
         foreach(var g in Data.Games.Values)keep.Add(Root(g));
         foreach(var m in Data.Mods.Values)keep.Add(m.Path);
         foreach(var j in Data.Queue)keep.Add(j.Root);
-        foreach(var h in Data.History)
+        foreach(var h in Data.History.Concat(Data.RestorePoints))
         {
             if(h.Path.Length>0)keep.Add(h.Path);
             if(h.Backup.Length>0)keep.Add(h.Backup);
@@ -56,7 +56,7 @@ internal partial class HarborForm
     void ConfirmReset(string confirmation)
     {
         if(confirmation!="RESET")throw new IOException("اكتب RESET للتأكيد.");
-        if(running||checking||syncing||installing.Count!=0||automaticBusy||connecting!=null||selectedForInstall.Count>0||requestsInFlight>1)
+        if(running||checking||syncing||installing.Count!=0||automaticBusy||connecting!=null||requestsInFlight>1)
             throw new IOException("انتظر انتهاء العمليات الجارية ثم أعد المحاولة.");
         schedule.Stop();
         ResetRequested=true;

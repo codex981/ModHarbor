@@ -88,7 +88,6 @@ internal partial class HarborForm
 {
     CancellationTokenSource? sync;
     readonly Dictionary<string,Item> choices=[];
-    readonly HashSet<string> selectedForInstall=[];
     bool syncing=>sync!=null;
     SubscriptionSnapshot? Cached => Signed&&Data.Cloud?.Owner!=session!.AccountKey?null:Data.Cloud;
     async Task RefreshAccount()
@@ -145,32 +144,6 @@ internal partial class HarborForm
             Data.Lists.Insert(0,list); Save();return list.Key;
         }
         RequireOnline();
-        var ids=items.Select(i=>i.Id).Where(x=>!selectedForInstall.Contains(x)).ToArray();
-        if(ids.Length==0)throw new IOException("هذا المود موجود في القائمة.");
-        selectedForInstall.UnionWith(ids);
-        try
-        {
-            var cm=Signed?session:null;
-            var details=cm!=null?await cm.Info(ids):await Steam.Details(ids);
-            RequireOnline();
-            if(cm!=null&&(cm!=session||!Signed))throw new IOException("سجّل الدخول إلى Steam أولًا.");
-            var jobs=new List<Job>();
-            foreach(var mid in ids)
-            {
-                if(!details.TryGetValue(mid,out var item) || installing.Contains(mid)||Data.Queue.Any(j=>j.Item.Id==mid))continue;
-                if(!Data.Games.TryGetValue(item.App,out var game))
-                {
-                    var name=Cached?.Games.GetValueOrDefault(item.App)??"Steam #"+item.App;
-                    game=new Game(item.App,name);
-                    Data.Games[item.App]=game;
-                }
-                var dir=Installer.ValidateRoot(lib.Root(game),lib.Home);
-                jobs.Add(new Job(item,dir,Account:cm!=null));
-            }
-            Data.Queue.AddRange(jobs);Save();
-            if(!paused)_=Pump();
-            return new{added=jobs.Count,skipped=items.Length-jobs.Count};
-        }
-        finally{selectedForInstall.ExceptWith(ids);}
+        return await Review(Steam.Share(items.Select(i=>i.Id),"ids"));
     }
 }

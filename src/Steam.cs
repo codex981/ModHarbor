@@ -12,13 +12,33 @@ internal static class Steam
     internal const string Workshop = "https://steamcommunity.com/sharedfiles/filedetails/?id=";
     static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(35) };
     static string Value(JsonElement element, string key) => element.TryGetProperty(key, out var data) ? data.ToString() : "";
+    internal static bool IsImage(string value)=>Uri.TryCreate(value,UriKind.Absolute,out var uri)&&uri.Scheme=="https"&&
+        uri.UserInfo==""&&uri.IsDefaultPort&&(uri.Host.EndsWith(".steamusercontent.com",StringComparison.OrdinalIgnoreCase)||
+        uri.Host.EndsWith(".steamstatic.com",StringComparison.OrdinalIgnoreCase)||uri.Host=="steamuserimages-a.akamaihd.net");
     static long Number(JsonElement element, string key) => long.TryParse(Value(element, key), out var n) ? n : 0;
+    internal const string SharePrefix="https://github.com/codex981/ModHarbor#mods=";
+    internal static string Share(IEnumerable<string> selected,string kind)
+    {
+        var ids=selected.Select(Format.Id).Distinct().ToArray();
+        if(ids.Length is 0 or >2000)throw new InvalidDataException("أدخل من رابط واحد إلى 2000 رابط.");
+        return kind switch {
+            "single"=>SharePrefix+string.Join("-",ids),
+            "ids"=>string.Join(",",ids),
+            "links"=>string.Join(Environment.NewLine,ids.Select(id=>Workshop+id)),
+            _=>throw new InvalidDataException()
+        };
+    }
     internal static string[] Parse(string text)
     {
         if (text.Length > 300000) throw new InvalidDataException("القائمة طويلة جدًا.");
         var list = new List<string>();
         foreach (var word in Regex.Split(text.Trim(), @"[\s,،;]+").Where(s => s.Length > 0))
         {
+            if(word.StartsWith(SharePrefix,StringComparison.OrdinalIgnoreCase))
+            {
+                foreach(var key in word[SharePrefix.Length..].Split('-'))list.Add(Format.Id(key));
+                continue;
+            }
             var id = word;
             if (Uri.TryCreate(word, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https"
                 && uri.Host is "steamcommunity.com" or "www.steamcommunity.com"
@@ -55,7 +75,10 @@ internal static class Steam
                     !(url.Host.EndsWith(".steamusercontent.com") || url.Host.EndsWith(".steamstatic.com") || url.Host == "steamuserimages-a.akamaihd.net")) image = "";
                 var manifest = Value(row, "hcontent_file");
                 result[id] = new(id, app, Value(row, "title"), Number(row, "time_updated"),
-                    Format.Valid(manifest) ? manifest : "", Number(row, "file_size"), image);
+                    Format.Valid(manifest) ? manifest : "", Number(row, "file_size"), image, FileName:Value(row,"filename"),
+                    Versions:row.TryGetProperty("tags",out var tags)&&tags.ValueKind==JsonValueKind.Array?
+                        Library.VersionLabels(tags.EnumerateArray().Select(t=>Value(t,"tag"))):null,
+                    Incompatible:Value(row,"incompatible") is "1" or "True" or "true");
             }
         }
         return result;

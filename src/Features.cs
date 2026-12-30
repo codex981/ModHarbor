@@ -71,7 +71,7 @@ internal partial class HarborForm
                     await Check("",true);
                     if(Data.AutoMods && !Data.Offline && !IsDisposed)
                     {
-                        var eligible=Data.Mods.Values.Where(lib.CanAuto).ToArray();
+                        var eligible=Data.Mods.Values.Where(lib.CanAuto).ToArray(); // Missing prerequisites and version warnings require review.
                         foreach(var mod in eligible)
                             Data.Queue.Add(new(mod.Online!,lib.Root(Data.Games[mod.Local.App]),Account:Signed,Automatic:true));
                         if(eligible.Length>0)
@@ -203,7 +203,7 @@ internal partial class HarborForm
                 Save();if(!paused)_=Pump();break;
             }
             case "backups":
-                return Data.History.Where(h=>h.Item.Id==id && h.Previous!=null &&
+                return Data.History.Concat(Data.RestorePoints).Where(h=>h.Item.Id==id && h.Previous!=null &&
                     h.Path==Data.Mods[id].Path && Directory.Exists(h.Backup)).Select(h=>new {key=Path.GetFileName(h.Backup),item=h.Previous,h.Date}).ToArray();
         }
         return null;
@@ -219,17 +219,23 @@ internal partial class HarborForm
         {
             Item download;
             string source;
-            if(job.Account||job.Historical)
+            try
             {
+                if(!Format.Valid(item.Manifest))throw new IOException("لا يتوفر ملف لهذه النسخة على خوادم Steam.");
                 var cm=await Connect();
                 if(job.Account && !cm.Signed)throw new IOException("أعد تسجيل الدخول بحساب Steam.");
-                if(!Format.Valid(item.Manifest))throw new IOException("لا يتوفر ملف لهذه النسخة على خوادم Steam.");
                 temp=Path.Combine(lib.Home,"Transfer",Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(temp);
-                download=await cm.Download(item,temp,progress,ct);
+                download=await cm.Download(item,temp,progress,ct,ProgressMeter(ct));
                 source=temp;
             }
-            else (download,source)=await Steam.Fetch(Path.Combine(lib.Home,"SteamCMD"),item,progress,ct);
+            catch(Exception ex)when(!job.Account&&!job.Historical&&!ct.IsCancellationRequested&&!Data.Offline&&
+                ex is IOException or HttpRequestException or TimeoutException or SteamKit2.SteamKitWebRequestException or OperationCanceledException)
+            {
+                transfer=null;State();
+                (download,source)=await Steam.Fetch(Path.Combine(lib.Home,"SteamCMD"),item,progress,ct);
+            }
+            ct.ThrowIfCancellationRequested();
             phase="تثبيت الملفات";State();
             var old=Data.Mods.GetValueOrDefault(item.Id);
             ct.ThrowIfCancellationRequested();

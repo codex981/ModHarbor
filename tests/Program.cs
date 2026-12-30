@@ -94,6 +94,7 @@ internal static class Tests
         Is(Throws(()=>Workshop.SafeFile(dest,"../file")) && Throws(()=>Workshop.SafeFile(dest,@"abc\..\def")) &&
            Throws(()=>Workshop.SafeFile(dest,@"data.txt:secret")) && Throws(()=>Workshop.SafeFile(dest,"NUL.txt")), "reject unsafe files");
         await NewFeatures(sample);
+        Workflows(sample);
         if (args.Contains("workshop"))
         {
             using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(3));
@@ -106,13 +107,20 @@ internal static class Tests
             Console.WriteLine($"Total {results.Total} files {results.Items.Length}");
             Is(results.Items.Any(i=>i.Id=="2009463077"),"in-app Workshop search");
             var harmony=(await cm.Info(["2009463077"]))["2009463077"];
+            var dependencySet=await cm.Info(["2023507013","818773962","2009463077","1549823427","1508850027"]);
+            var needs=dependencySet.Values.SelectMany(i=>i.Requires??[]).Distinct().ToArray();
+            Console.WriteLine("Direct Workshop dependencies: "+string.Join(",",needs));
+            Is(needs.Length>0&&needs.All(Format.Valid),"Steam supplied dependency identifiers");
             var history=await cm.History(harmony.Id);
             Is(history.Rows.Length>1 && history.Rows.Any(r=>r.Manifest==harmony.Manifest),"live Workshop history");
             var prior=history.Rows.First(r=>r.Manifest!=""&&r.Time<harmony.Time);
             var actual=await cm.Download(harmony with {Manifest=prior.Manifest,Time=prior.Time},Path.Combine(sample,"prior"),
                 new Progress<string>(s=>{}),timeout.Token);
             Is(actual.Size>0 && actual.Manifest!=harmony.Manifest && actual.Time==prior.Time,"download earlier version with verified files");
-            var current=await cm.Download(harmony,Path.Combine(sample,"current"),new Progress<string>(s=>{}),timeout.Token);
+            var readings=new List<(long received,long total)>();
+            var current=await cm.Download(harmony,Path.Combine(sample,"current"),new Progress<string>(s=>{}),timeout.Token,
+                (received,total)=>readings.Add((received,total)));
+            Is(readings.Count>=2&&readings.First().received==0&&readings.Last().received==current.Size&&readings.Last().total==current.Size,"real byte progress reaches total");
             Is(current.Size==harmony.Size && current.Manifest==harmony.Manifest,"download current version with verified files");
             var firstCopy=Installer.Deploy(actual,Path.Combine(sample,"prior"),dest,null,default);
             var newerCopy=Installer.Deploy(current,Path.Combine(sample,"current"),dest,new(actual,firstCopy.Path,"managed",Format.Now),default);
@@ -141,6 +149,84 @@ internal static class Tests
         }
         Console.WriteLine("Tests passed: "+n);
     }
+    static void Workflows(string sample)
+    {
+        Is(Texts.DeviceLanguage("ar-SA")=="ar"&&Texts.DeviceLanguage("ru-RU")=="ru"&&Texts.DeviceLanguage("nb-NO")=="no"&&
+            Texts.DeviceLanguage("xx-ZZ")=="en","localized first launch and fallback");
+        foreach(var type in new[]{"single","links","ids"})
+        {
+            var shared=Steam.Share(["2009463077","818773962","818773962"],type);
+            Is(Steam.Parse(shared).SequenceEqual(["2009463077","818773962"]),"share round-trip "+type);
+        }
+        Is(Throws(()=>Steam.Parse(Steam.SharePrefix+"123--abc"))&&Throws(()=>Steam.Parse(Steam.SharePrefix+"222?secret=1")),"invalid share input rejected");
+        Is(Steam.IsImage("https://shared.akamai.steamstatic.com/content.jpg")&&
+            !Steam.IsImage("https://invalid.example.com/")&&!Steam.IsImage("http://shared.akamai.steamstatic.com/test.png"),"external images restricted");
+        var dir=Path.Combine(sample,"rig");
+        var lib=new Library(Path.Combine(dir,"deviceA"));
+        var g=new Game("294100","RimWorld",GameVersion:"1.5");
+        lib.Data.Games[g.Id]=g;
+        var root=lib.Root(g);
+        var path=Directory.CreateDirectory(Path.Combine(root,"CoolMod")).FullName;
+        File.WriteAllText(Path.Combine(path,"CoolMod.dll"),"test");
+        lib.ScanAll();
+        var local=lib.Data.Mods.Single().Value;
+        var probe=Library.InspectFiles(path);
+        var item=new Item("3456",g.Id,"Cool Mod",123,"77",4,FileName:"CoolMod.dll",Versions:["1.6"],Requires:["4567"]);
+        var match=Library.Rank(local.Local.Title,probe,item);
+        Is(match.Name&&match.File&&match.Size&&!lib.Data.Mods.ContainsKey(item.Id),"rank by name, file and length without linking");
+        Is(Throws(()=>lib.Link(local,item with {App="1"},probe.Fingerprint))&&Throws(()=>lib.Link(local,item,"changed")),"reject stale or wrong-game match");
+        Is(lib.Link(local,item,probe.Fingerprint)&&File.ReadAllText(Path.Combine(path,"CoolMod.dll"))=="test","confirmed local link writes transfer metadata only");
+        lib.ScanAll();
+        Is(lib.Data.Mods[item.Id].Local.Title==item.Title&&lib.Data.Mods[item.Id].Source=="manual"&&lib.Data.Mods[item.Id].Local.Time==0,"link survives scan without claiming version");
+        var other=new Library(Path.Combine(dir,"deviceB"));
+        foreach(string file in Directory.GetFiles(root,"*",SearchOption.AllDirectories))
+        {
+            var target=Path.Combine(other.Home,"Mods",g.Id,Path.GetRelativePath(root,file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);File.Copy(file,target);
+            if(file.EndsWith(".json"))Is(!File.ReadAllText(file).Contains("deviceA"),"no absolute paths in metadata");
+        }
+        Is(other.FindTransfers()==1&&other.ScanAll()==1&&other.Data.Mods[item.Id].Local.Title=="Cool Mod","new device recognizes game and mod without original library");
+        var replaced=Path.Combine(other.Home,"Mods",g.Id,"CoolMod","CoolMod.dll");
+        File.WriteAllText(replaced,"fake");
+        var another=new Library(Path.Combine(dir,"deviceC"));
+        another.Data.Games[g.Id]=g with {Folder=Path.Combine(other.Home,"Mods",g.Id)};
+        another.ScanAll();
+        Is(!another.Data.Mods.ContainsKey(item.Id),"changed contents do not silently inherit identity");
+        Is(lib.Warn(item)&&!lib.Warn(item with {Versions=["1.5.7"]})&&lib.Warn(item with {Versions=[],Incompatible=true}),"compatibility based on tags or Steam flag");
+        Is(lib.MissingDependencies(item).SequenceEqual(["4567"]),"missing direct dependency");
+        lib.Data.Queue.Add(new(item with {Id="4567"},root));
+        Is(!lib.MissingDependencies(item).Any(),"queued dependencies excluded");
+        var second=Directory.CreateDirectory(Path.Combine(root,"4567")).FullName;
+        File.WriteAllText(Path.Combine(second,"readme.txt"),"payload");
+        var managed=new Install(item with {Id="4567"},second,"managed",100);
+        lib.Data.Mods["4567"]=managed;
+        var backup=Directory.CreateDirectory(Path.Combine(root,".modharbor-backups","4567-old")).FullName;
+        File.WriteAllText(Path.Combine(backup,"readme.txt"),"old");
+        lib.Data.History.Add(new(managed.Local,"update",101,second,"",backup,managed.Local));
+        lib.Data.History.Add(new(item,"download",102,path));
+        lib.ClearHistory("3456",1,"102");
+        Is(lib.Data.History.Count==1&&File.Exists(Path.Combine(path,"CoolMod.dll")),"remove one event without touching files");
+        lib.ClearHistory("",-1,"");
+        Is(!lib.Data.History.Any()&&lib.Data.RestorePoints.Count==1,"clear history keeps restore point");
+        var conflict=Directory.CreateDirectory(Path.Combine(dir,"conflict","4567")).FullName;
+        Is(Throws(()=>lib.ChangeFolder(g,Path.GetDirectoryName(conflict)!,[item.Id]))&&Directory.Exists(second)&&Directory.Exists(path),"folder collision rejected before moving");
+        var dest=Path.Combine(dir,"newLocation");
+        lib.ChangeFolder(g,dest,[item.Id]);
+        Is(!Directory.Exists(second)&&!Directory.Exists(path)&&File.ReadAllText(Path.Combine(dest,"4567","readme.txt"))=="payload"&&
+            File.Exists(Path.Combine(dest,"CoolMod","CoolMod.dll"))&&lib.Data.Queue[0].Root==dest,"managed and opted-in manual mods move with queue");
+        var restored=Installer.Revert(lib.Data.RestorePoints[0],lib.Data.Mods["4567"]);
+        Is(File.ReadAllText(Path.Combine(restored.Path,"readme.txt"))=="old","restore works after both relocation and history cleanup");
+        var noSteam=new Library(Path.Combine(dir,"standalone"));
+        var game=Directory.CreateDirectory(Path.Combine(dir,"RimWorld")).FullName;
+        File.WriteAllText(Path.Combine(game,"RimWorldWin64.exe"),"placeholder");
+        File.WriteAllText(Path.Combine(game,"Version.txt"),"1.6.123 build");
+        noSteam.Discover(dir);
+        Is(noSteam.Suggested["294100"]==Path.Combine(game,"Mods")&&noSteam.Data.Games["294100"].GameVersion=="1.6.123","detect standalone game and missing mod path");
+        var pathGame=noSteam.Data.Games["294100"];
+        noSteam.ChangeFolder(pathGame,pathGame.Folder,[]);
+        Is(Directory.Exists(pathGame.Folder),"create missing game mod folder");
+    }
+
     static async Task NewFeatures(string sample)
     {
         var home=Path.Combine(sample,"new-profile");
@@ -193,7 +279,7 @@ internal static class Tests
         Is(!File.Exists(browser)&&!File.Exists(config)&&!File.Exists(updates)&&Directory.GetFiles(home,"library.json*").Length==0,"reset clears profiles, queue, backup database and caches");
         Is(new[]{normal,cached,old,unknown,running,nested}.All(p=>File.ReadAllText(p)=="Keep")&&File.Exists(Path.Combine(bkp,"old.pak"))&&File.Exists(Path.Combine(root,"FastUI.pak")),"reset preserves installed mods, original files, backups and executable");
         var fresh=new Library(home);
-        Is(fresh.Data.Mods.Count==0&&fresh.Data.Games.Count==0&&fresh.Data.Cloud==null&&fresh.Data.Language=="ar"&&!fresh.Data.Offline,"fresh profile starts independently");
+        Is(fresh.Data.Mods.Count==0&&fresh.Data.Games.Count==0&&fresh.Data.Cloud==null&&fresh.Data.Language==Texts.DeviceLanguage(System.Globalization.CultureInfo.CurrentUICulture.Name)&&!fresh.Data.Offline,"fresh profile starts independently");
         if(File.Exists("src/ui/languages.json"))
         {
             foreach(var code in Texts.Languages.Keys.Where(k=>k!="ar"))
@@ -219,6 +305,8 @@ internal static class Tests
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         var lib=new Library(Path.Combine(dir,"Ui-"+Guid.NewGuid().ToString("N")));
+        lib.Data.SetupDone=!args.Contains("first");
+        if(lib.Data.SetupDone)lib.Data.Language="ar";
         if (args.Contains("detect")) lib.Detect(Library.SteamRoot);
         if (args.Contains("features"))
         {
@@ -229,12 +317,19 @@ internal static class Tests
             lib.Subscriptions["7650001"]=copy;
             lib.Data.Mods["7650001"]=copy;
         }
-        if(args.Contains("lists"))
+        if(args.Contains("lists")||args.Contains("first"))
         {
             lib.Data.Cloud=new("Test",Format.Now,[new("2009463077","294100","Harmony"),new("818773962","294100","HugsLib"),new("1234","444","Test mod")],new(){["294100"]="RimWorld",["444"]="Sample"});
             lib.Data.Games["294100"]=new("294100","RimWorld");
             lib.Data.Games["444"]=new("444","Sample");
-            lib.Data.Offline=true;
+            lib.Data.Offline=!args.Contains("first");
+            if(args.Contains("first"))
+            {
+                var external=Directory.CreateDirectory(Path.Combine(lib.Home,"Mods","294100","Harmony")).FullName;
+                File.WriteAllText(Path.Combine(external,"Assembly.dll"),"sample");
+                lib.ScanAll();
+                lib.Data.History.Add(new(new("1234","444","Test mod"),"failed",123));
+            }
         }
         using var form=new HarborForm(lib);
         form.StartPosition=FormStartPosition.Manual;
@@ -245,18 +340,64 @@ internal static class Tests
             try
             {
                 var view=form.View;
-                for (var i=0;i<80 && (view.CoreWebView2==null || await view.ExecuteScriptAsync("!!document.querySelector('.hero')")!="true");i++) await Task.Delay(250);
+                for (var i=0;i<80 && (view.CoreWebView2==null || await view.ExecuteScriptAsync("!!document.querySelector('.hero,.onboard')")!="true");i++) await Task.Delay(250);
                 async Task Shot(string name)
                 {
                     await Task.Delay(850);
                     await using var file=File.Create(Path.Combine(dir,name+".png"));
                     await view.CoreWebView2!.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,file);
                 }
+                if(args.Contains("first"))
+                {
+                    await Shot("first");
+                    Is(await view.ExecuteScriptAsync("!!document.querySelector('.onboard #language')")=="true","device language in first run");
+                    await view.ExecuteScriptAsync("$('#language').value='ar';$('#language').dispatchEvent(new Event('change',{bubbles:true}))");
+                    for(int i=0;i<60&&await view.ExecuteScriptAsync("document.documentElement.lang==='ar'&&!!document.querySelector('.onboard')")!="true";i++)await Task.Delay(200);
+                    await Shot("first-ar");
+                    await view.ExecuteScriptAsync("document.querySelector('[data-switch=lite]').checked=true;document.querySelector('[data-switch=findGames]').checked=false;document.querySelector('[data-act=startWorkspace]').click()");
+                    await Task.Delay(1000);
+                    Is(new Library(lib.Home).Data.SetupDone&&lib.Data.Lite,"first run saved");
+                }
                 await Shot("home");
                 Is(await view.ExecuteScriptAsync("!!document.querySelector('.hero')")=="true","embedded UI loaded");
                 Is(await view.ExecuteScriptAsync("document.fonts.check('600 15px Plex')")=="true","Arabic font loaded");
                 await view.ExecuteScriptAsync("document.querySelector('[data-page=library]').click()");
                 await Shot("library");
+                Is(await view.ExecuteScriptAsync("!document.querySelector('#rows')&&!!document.querySelector('#appFilter')")=="true","library requires game selection");
+                if(args.Contains("first")){
+                    await view.ExecuteScriptAsync("go('settings');document.querySelector('[data-theme=black].swatch').click()");
+                    await Task.Delay(400);
+                    Is(lib.Data.Theme=="black","switch to dark theme");
+                    await Shot("settings13");
+                    await view.ExecuteScriptAsync("go('library','294100')");
+                    await Shot("game13");
+                    async Task RunUntil(string code,string condition,string title)
+                    {
+                        await view.ExecuteScriptAsync(code);
+                        for(int n=0;n<130;n++){
+                            if(await view.ExecuteScriptAsync("!!("+condition+")")=="true"){Is(true,title);return;}
+                            await Task.Delay(200);
+                        }
+                        throw new Exception(title+" "+await view.ExecuteScriptAsync("document.querySelector('dialog .error')?.textContent||document.querySelector('#toast')?.textContent"));
+                    }
+                    await RunUntil("call('offline',{value:true})","db.offline","offline local match mode");
+                    await RunUntil("document.querySelector('[data-act=inspect]').click()","document.querySelector('#offers [name=offer]')","recognize cached mod by title");
+                    await Shot("match");
+                    await RunUntil("document.querySelector('[data-act=linkAsk]').click()","document.querySelector('[data-act=approveMatch]')&&!db.mods['2009463077']","prompt before link");
+                    await RunUntil("document.querySelector('[data-act=approveMatch]').click()","db.mods['2009463077']?.source==='manual'&&!popup.open","link after confirmation");
+                    await RunUntil("go('history');document.querySelector('#rows [data-act=historyAsk]').click();document.querySelector('[data-act=historyDo]').click()","!db.history.length&&!popup.open","remove history entry from UI");
+                    await RunUntil("call('offline',{value:false})","!db.offline","normal mode for share test");
+                    await view.ExecuteScriptAsync("go('shop');browsing.app='294100';browsing.result={total:100,items:db.cloud.items};render();document.querySelector('.shopCard .cover').click()");
+                    Is(await view.ExecuteScriptAsync("document.querySelectorAll('[data-act=nextShop]').length===2&&selections('shop').size===1")=="true","card selection and double pagination");
+                    await Shot("shop13");
+                    await view.ExecuteScriptAsync("document.querySelector('[data-act=shareOpen]').click()");
+                    Is(await view.ExecuteScriptAsync("document.querySelectorAll('dialog [data-act=shareCopy]').length===3")=="true","three share formats");
+                    await view.ExecuteScriptAsync("popup.close();go('home');document.querySelector('[data-act=receive]').click()");
+                    Is(await view.ExecuteScriptAsync("!!document.querySelector('dialog #many')")=="true","receive shared link");
+                    await RunUntil("document.querySelector('#many').value='https://github.com/codex981/ModHarbor#mods=2009463077-818773962';document.querySelector('dialog [data-act=preview]').click()","document.querySelectorAll('dialog .item').length===2","received Workshop list preview");
+                    await RunUntil("document.querySelector('[data-act=previewNone]').click();document.querySelector('dialog .item').click()","document.querySelectorAll('dialog .item:checked').length===1","choose individual download");
+                    await view.ExecuteScriptAsync("popup.close()");
+                }
                 await view.ExecuteScriptAsync("document.querySelector('[data-page=settings]').click();document.querySelector('[data-act=licenses]').click()");
                 await Task.Delay(600);
                 Is(await view.ExecuteScriptAsync("document.querySelector('dialog').innerText.includes('Lucide Icons')")=="true","third-party licenses available");
@@ -286,6 +427,8 @@ internal static class Tests
                     await Js("call('pause')");
                     await Until("state.paused","pause before enqueue");
                     await Js("go('subs');document.querySelector('[data-act=toggleAll]').click();document.querySelector('[data-act=batchAsk]').click();document.querySelector('[data-act=downloadList]').click()");
+                    await Until("document.querySelectorAll('dialog .item').length>=2","review multiple items before installing");
+                    await Js("document.querySelector('[data-act=enqueue]').click()");
                     await Until("db.queue.length===2&&current==='queue'","real metadata for batch queue");
                     if(args.Contains("download"))
                     {

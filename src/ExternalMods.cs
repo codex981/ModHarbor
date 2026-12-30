@@ -28,6 +28,7 @@ internal partial class Library
     {
         if(install.Length==0 || install is "." or ".." || install.IndexOfAny(Path.GetInvalidFileNameChars())>=0)return;
         var game=Path.Combine(apps,"common",install);
+        if(Data.SetupDone&&Data.FindGames)InspectGame(game);
         foreach(var suffix in new[]{"Mods","Mod","BepInEx/plugins","Content/Paks/~mods","addons","Custom/Mods"})
         {
             var root=Path.GetFullPath(Path.Combine(game,suffix));
@@ -73,7 +74,12 @@ internal partial class Library
                         else if(!Packages.Contains(f.Extension))continue;
                         if(existing.TryGetValue(f.FullName,out var prior)&&prior.Source!="manual")continue;
                         var item=Describe(f,g.Id);
-                        if(Data.Mods.TryGetValue(item.Id,out var other)&&!Format.Same(other.Path,f.FullName))
+                        var portable=prior==null?FromTransfer(f,g.Id):null;
+                        if(portable!=null&&(!Format.Valid(item.Id)||item.Id==portable.Id))
+                            item=portable;
+                        else if(prior!=null&&Format.Valid(prior.Local.Id)&&(!Format.Valid(item.Id)||prior.Local.Id==item.Id))
+                            item=prior.Local with { Version=item.Version.Length==0?prior.Local.Version:item.Version };
+                        if(Data.Mods.TryGetValue(item.Id,out var other)&&!Format.Same(other.Path,f.FullName)&&(!other.Missing||other.Local.App!=g.Id))
                             item=item with {Id=LocalId(g.Id,f.FullName)};
                         if(prior!=null && prior.Local.Id!=item.Id)
                         {

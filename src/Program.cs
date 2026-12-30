@@ -18,7 +18,10 @@ internal static class Program
         {
             var lib = new Library(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ModHarbor"));
             lib.Detect(Library.SteamRoot);
+            if(lib.Data.SetupDone&&lib.Data.FindGames)lib.Discover();
+            lib.FindTransfers();
             lib.ScanAll();
+            lib.RecordExisting();
             using var window=new HarborForm(lib);
             Application.Run(window);
             if(window.ResetRequested)
@@ -89,6 +92,10 @@ internal partial class HarborForm : Form
         var core = View.CoreWebView2;
         core.Settings.AreDefaultContextMenusEnabled = false;
         core.Settings.AreDevToolsEnabled = false;
+        core.Settings.IsPasswordAutosaveEnabled=false;
+        core.Settings.IsGeneralAutofillEnabled=false;
+        core.PermissionRequested+=(_,e)=>e.State=CoreWebView2PermissionState.Deny;
+        core.DownloadStarting+=(_,e)=>e.Cancel=true;
         core.Settings.IsStatusBarEnabled = false;
         core.Settings.IsZoomControlEnabled = false;
         core.Settings.AreBrowserAcceleratorKeysEnabled = false;
@@ -99,7 +106,7 @@ internal partial class HarborForm : Form
         {
             if(!e.Request.Uri.StartsWith(Origin,StringComparison.OrdinalIgnoreCase))
             {
-                if(Data.Offline)e.Response=env.CreateWebResourceResponse(null,403,"Local mode","");
+                if(!e.Request.Uri.StartsWith("data:image/png;base64,",StringComparison.Ordinal)&&(Data.Offline||Data.Lite||!Steam.IsImage(e.Request.Uri)))e.Response=env.CreateWebResourceResponse(null,403,"Local mode","");
                 return;
             }
             var name = new Uri(e.Request.Uri).AbsolutePath.TrimStart('/');
@@ -116,7 +123,7 @@ internal partial class HarborForm : Form
             var mime = Path.GetExtension(name) switch {
                 ".html" => "text/html; charset=utf-8", ".css" => "text/css; charset=utf-8", ".js" => "application/javascript; charset=utf-8",
                 ".woff2" => "font/woff2", ".svg" => "image/svg+xml", ".txt" => "text/plain; charset=utf-8", _ => "image/jpeg" };
-            if(stream!=null && (name.EndsWith(".js")&& name!="icons.js" || name=="index.html"))stream=Texts.Render(stream,name,Data.Language);
+            if(stream!=null && (name.EndsWith(".js")&& name!="icons.js"&&name!="terms.js" || name=="index.html"))stream=Texts.Render(stream,name,Data.Language);
             e.Response = env.CreateWebResourceResponse(stream,stream==null ? 404 : 200,stream==null?"Not found":"OK",
                 "Content-Type: "+mime+"\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff");
         };
@@ -161,8 +168,8 @@ internal partial class HarborForm : Form
         }
         View.CoreWebView2.PostWebMessageAsJson(json);
     }
-    void State() => Send(new { data = Data, running, paused, checking, phase, home = lib.Home, covers = lib.Covers.Keys,
-        signed=Signed, subscriptions=lib.Subscriptions.Values, stagedUpdate, syncing, cloudVisible=Cached!=null, languages=Texts.Languages,
+    void State() => Send(new { data = Data, running, paused, checking, phase, transfer, home = lib.Home, covers = lib.Covers.Keys,
+        signed=Signed, subscriptions=lib.Subscriptions.Values, stagedUpdate, syncing, cloudVisible=Cached!=null, languages=Texts.Languages, suggested=lib.Suggested,
         version = Releases.VersionString, ready = File.Exists(Path.Combine(lib.Home,"SteamCMD","steamcmd.exe")) });
     void Save() { lib.Save(); State(); }
     static void Open(string url) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
@@ -187,12 +194,17 @@ internal partial class HarborForm : Form
             lib.Detect(Library.SteamRoot);
             if(app=="")lib.ScanAll();else lib.Scan(Data.Games[app]);
             var ids = Data.Mods.Values.Where(m => Format.Valid(m.Local.Id) && (app=="" || m.Local.App==app) && !Data.Hidden.Contains(m.Local.App) && (!automatic||Data.CheckOnStart||m.Source=="managed")).Select(m=>m.Local.Id).ToArray();
-            var items = Signed?await session!.Info(ids):await Steam.Details(ids);
+            var items=await DetailsFor(ids);
             lib.UpdateInfo(ids,items);
             if (app == "") Data.LastCheck = Format.Now;
             lib.Save();
         }
         finally {checking=false;State();}
+    }
+    void StartWorkspace()
+    {
+        State();
+        if(!initialized&&Data.SetupDone){initialized=true;schedule.Start();_=Automatic(true);}
     }
     async Task<object?> HandleRequest(JsonElement req)
     {
@@ -204,26 +216,53 @@ internal partial class HarborForm : Form
         switch (action)
         {
             case "init":
-                State();if(!initialized){initialized=true;schedule.Start();_=Automatic(true);}return false;
+                StartWorkspace();return false;
+            case "setup":
+                if(Data.SetupDone)return false;
+                Data.Lite=req.GetProperty("lite").GetBoolean();
+                Data.FindGames=req.GetProperty("findGames").GetBoolean();
+                if(Data.FindGames){lib.Detect(Library.SteamRoot);lib.Discover();}
+                Data.Offline=req.GetProperty("offline").GetBoolean();
+                Data.CheckOnStart=req.GetProperty("check").GetBoolean();
+                Data.AutoApp=req.GetProperty("updates").GetBoolean();
+                Data.SetupDone=true;
+                try{lib.Save();}catch{Data.SetupDone=false;throw;}
+                StartWorkspace();return true;
+            case "hoverSelect":Data.HoverSelect=req.GetProperty("value").GetBoolean();Save();break;
+            case "share":
+            {
+                var ids=req.GetProperty("ids").EnumerateArray().Select(x=>Format.Id(x.GetString()));
+                var content=Steam.Share(ids,Get("kind"));
+                if(Get("destination")=="file")
+                {
+                    using var save=new SaveFileDialog{FileName="ModHarbor.txt",Filter="Text (*.txt)|*.txt"};
+                    if(save.ShowDialog(this)!=DialogResult.OK)return false;
+                    File.WriteAllText(save.FileName,content);
+                }
+                else Clipboard.SetText(content);
+                return true;
+            }
+            case "match":case "approveMatch":case "transfer":case "writeIndex":
+                return await IdentityAction(req,action,id);
             case "check":
                 await Check(id); return Data.Mods.Values.Count(m => (id=="" || m.Local.App==id) && !Data.Hidden.Contains(m.Local.App) && m.Update);
+            case "clearHistory":
+                if(!req.GetProperty("approved").GetBoolean())throw new InvalidDataException();
+                lib.ClearHistory(id,req.GetProperty("index").GetInt32(),Get("time"));lib.Save();Save();break;
+            case "preference":
+                switch(id)
+                {
+                    case "lite":Data.Lite=req.GetProperty("value").GetBoolean();break;
+                    case "compatibility":Data.Compatibility=req.GetProperty("value").GetBoolean();break;
+                    case "findGames":Data.FindGames=req.GetProperty("value").GetBoolean();if(Data.FindGames)lib.Discover();break;
+                    case "theme":if(Get("value") is "harbor" or "black" or "ocean" or "violet" or "amber")Data.Theme=Get("value");break;
+                }
+                Save();break;
+            case "gameVersion":
+                Data.Games[id]=Data.Games[id] with {GameVersion=Library.GameNumber(Get("value"))};Save();break;
             case "startup": Data.CheckOnStart = req.GetProperty("value").GetBoolean(); Save(); break;
             case "paste": return Clipboard.ContainsText() ? Clipboard.GetText() : "";
-            case "preview":
-            {
-                var ids = await Steam.Expand(Steam.Parse(Get("text")));
-                RequireOnline();
-                var details = Signed?await session!.Info(ids):await Steam.Details(ids);
-                if (details.Count==0) throw new IOException("لا توجد مودات متاحة بهذه الأرقام. تأكّد من أن الصفحة عامة.");
-                var missing = details.Values.Select(m=>m.App).Distinct().Where(a=>!Data.Games.ContainsKey(a)).ToArray();
-                var games = new List<Game>();
-                foreach (var group in missing.Chunk(5)){RequireOnline();games.AddRange(await Task.WhenAll(group.Select(Steam.Lookup)));}
-                foreach (var game in games) Data.Games.TryAdd(game.Id,game);
-                preview.Clear();
-                foreach (var (key,item) in details) preview[key]=item;
-                lib.UpdateInfo(ids,details); Save();
-                return new {items = details.Values, skipped = ids.Length-details.Count};
-            }
+            case "preview":return await Review(Get("text"));
             case "add":
             {
                 var key = Format.Id(id.Trim());
@@ -233,16 +272,15 @@ internal partial class HarborForm : Form
                 Game game = name.Length == 0 ? (Data.Offline?new Game(key,"Steam #"+key):await Steam.Lookup(key)) : new Game(key,name[..Math.Min(120,name.Length)]);
                 Data.Games.TryAdd(key,game); lib.Scan(Data.Games[key]);Save(); return key;
             }
-            case "pick": case "reset":
+            case "pick": case "reset": case "suggest": case "applyPath":return FolderAction(req,id,action);
+            case "discover":
             {
-                var g = Data.Games[id];
-                var path = Get("action")=="reset" ? "" : Choose("اختر مجلد المودات • " + g.Name,lib.Root(g));
-                if (path==null) return false;
-                if (path!="") path=Installer.ValidateRoot(path,lib.Home);
-                Data.Games[id] = g with {Folder=path};
-                lib.Scan(Data.Games[id]);Save(); return true;
+                var dir=Choose("Game folder • EXE",Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles));
+                if(dir==null)return null;
+                var before=lib.Suggested.Count;
+                lib.Discover(dir);lib.ScanAll();Save();return lib.Suggested.Count-before;
             }
-            case "scanAll":var total=lib.ScanAll();Save();return total;
+            case "scanAll":if(Data.FindGames)lib.Discover();lib.FindTransfers();var total=lib.ScanAll();Save();return total;
             case "scan":
                 var count = lib.Scan(Data.Games[id]); Save(); return count;
             case "gameFolder":
@@ -288,7 +326,7 @@ internal partial class HarborForm : Form
             {
                 if (installing.Contains(id)||Data.Queue.Any(j=>j.Item.Id==id)) throw new IOException("انتظر اكتمال التنزيل.");
                 var m = Data.Mods[id];
-                var entry = Data.History.FirstOrDefault(h=>h.Item.Id==id && h.Path==m.Path && h.Previous!=null && Directory.Exists(h.Backup) && (Get("key")=="" || Path.GetFileName(h.Backup)==Get("key")))
+                var entry = Data.History.Concat(Data.RestorePoints).FirstOrDefault(h=>h.Item.Id==id && h.Path==m.Path && h.Previous!=null && Directory.Exists(h.Backup) && (Get("key")=="" || Path.GetFileName(h.Backup)==Get("key")))
                     ?? throw new IOException("لا توجد نسخة احتياطية متاحة.");
                 Remember(Installer.Revert(entry,m),m.Online); Data.Pinned.Add(id);Save(); break;
             }
@@ -321,6 +359,7 @@ internal partial class HarborForm : Form
     {
         Data.Mods[entry.Item.Id] = new(entry.Item,entry.Path,"managed",entry.Date,online,online==null?0:Format.Now);
         Data.History.Insert(0,entry);
+        if(!lib.WriteIdentity(Data.Mods[entry.Item.Id]))Send(new{toast="لم يُحفظ ملف النقل.",failed=true});
     }
     async Task Pump()
     {
@@ -332,7 +371,7 @@ internal partial class HarborForm : Form
             {
                 var job = Data.Queue[0]; var item = job.Item;
                 if(job.Account && !Signed){paused=true;Send(new {toast="سجّل الدخول ثم استأنف القائمة.",failed=true});break;}
-                active = new(); var cts=active;
+                transfer=null;active = new(); var cts=active;
                 phase="تجهيز التنزيل"; State();
                 try
                 {
@@ -354,7 +393,7 @@ internal partial class HarborForm : Form
         catch (Exception ex) { paused=true;Send(new {toast=Friendly(ex),failed=true}); }
         finally
         {
-            running=false;phase="";State();
+            running=false;phase="";transfer=null;State();
             if (closing) BeginInvoke(Close);
         }
     }

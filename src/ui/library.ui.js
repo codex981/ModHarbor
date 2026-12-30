@@ -32,7 +32,7 @@ function selectionTools(){
   return `<div class="bulk between wrap"><div class="actions">
    ${btn('toggleAll',all?'إلغاء تحديد الظاهر':current==='shop'?'تحديد الصفحة':'تحديد الكل','check-check','flat compact')}
    <span class="small" dir="ltr">${set.size} / ${available.length}</span>${set.size?btn('unselect','','x','','','مسح التحديد'):''}</div>
-   <div class="actions">${btn('listName','حفظ القائمة','folder-plus','compact')}
+   <div class="actions wrap">${set.size?btn('shareOpen',label(12),'upload','compact',src):''}${btn('listName','حفظ القائمة','folder-plus','compact')}
    ${!db.offline?btn('batchAsk','تنزيل المحدد','download','compact primary'):badge('وضع محلي')}</div></div>`;
 }
 function updateBoxes(){
@@ -110,8 +110,7 @@ async function listsAction(action,id){
     case 'batchAsk':dialog('تنزيل المحدد',`<h3>${chosen().length} مود</h3><p>سيُضاف أحدث إصدار متاح من كل مود إلى قائمة التنزيل. تُستخدم مجلدات الألعاب المحفوظة، مع نسخ احتياطي قبل تحديث المودات التي يديرها البرنامج.</p>
      <small>${state.signed?'حساب Steam':'تنزيل كضيف'}</small>`,btn('downloadList','تأكيد التنزيل','download','primary'));break;
     case 'downloadList':{
-      const result=await call(action,{source:src,ids:chosen()});set.clear();go('queue');
-      toast('أُضيف إلى قائمة التنزيل · '+result.added+(result.skipped?' · تم تخطي عناصر مكررة أو غير متاحة · '+result.skipped:''));break;
+      batch=await call(action,{source:src,ids:chosen()});showPreview();break;
     }
     case 'resetAsk':
       dialog('تهيئة بيانات البرنامج',`<div class="infoline">سيُغلق البرنامج وتُحذف كل بياناته المحلية. لا يمكن التراجع عن هذه العملية.</div><p>ستبقى المودات والنسخ الاحتياطية وملف التشغيل. ستحتاج إلى تحديد المجلدات المخصصة وتسجيل الدخول من جديد. قد تظهر المودات المثبّتة بعد فحص الجهاز مجددًا.</p>
@@ -119,7 +118,7 @@ async function listsAction(action,id){
         btn('resetData','مسح البيانات والإغلاق','trash-2','red'));
       $('dialog [data-act=resetData]').disabled=true;break;
     case 'resetData':await call(action,{confirmation:$('#resetWord').value});break;
-    default:await call(action,{id});
+    default:await flowAction(action,id);
   }
 }
 document.addEventListener('change',e=>{

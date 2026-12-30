@@ -16,8 +16,8 @@ internal static class Format
         Path.GetFullPath(child).StartsWith(Path.TrimEndingDirectorySeparator(Path.GetFullPath(parent)) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 }
 
-internal record Game(string Id, string Name, string Folder = "", bool Detected = false);
-internal record Item(string Id, string App, string Title, long Time = 0, string Manifest = "", long Size = 0, string Image = "", string Version = "");
+internal record Game(string Id, string Name, string Folder = "", bool Detected = false,string GameVersion = "");
+internal record Item(string Id, string App, string Title, long Time = 0, string Manifest = "", long Size = 0, string Image = "", string Version = "", string FileName = "",string[]? Requires=null,string[]? Versions=null,bool Incompatible=false);
 internal record Install(Item Local, string Path, string Source, long Added, Item? Online = null, long Checked = 0, bool Unavailable = false)
 {
     public bool Missing => !Directory.Exists(Path) && !File.Exists(Path);
@@ -38,7 +38,15 @@ internal class Catalog
     public bool Offline {get;set;}
     public bool AutoMods {get;set;}
     public bool AutoApp {get;set;}
-    public string Language {get;set;}="ar";
+    public string Language {get;set;}=Texts.DeviceLanguage(System.Globalization.CultureInfo.CurrentUICulture.Name);
+    public bool Lite {get;set;}
+    public bool Compatibility {get;set;}=true;
+    public HashSet<string> DefaultPaths {get;set;}=[];
+    public bool FindGames {get;set;}=true;
+    public string Theme {get;set;}="harbor";
+    public List<Entry> RestorePoints {get;set;}=[];
+    public bool SetupDone {get;set;}
+    public bool HoverSelect {get;set;}
     public SubscriptionSnapshot? Cloud {get;set;}
     public List<SavedList> Lists {get;set;}=[];
     public long LastCheck { get; set; }
@@ -147,7 +155,7 @@ internal partial class Library
                     var id = Field(s, "appid");
                     var title = Field(s, "name");
                     if (!Format.Valid(id) || id == "228980" || title == "") continue;
-                    Data.Games[id] = new(id, title, Data.Games.GetValueOrDefault(id)?.Folder ?? "", true);
+                    Data.Games[id] = new(id, title, Data.Games.GetValueOrDefault(id)?.Folder ?? "", true,Data.Games.GetValueOrDefault(id)?.GameVersion??"");
                     DetectModFolders(apps,Field(s,"installdir"),id);
                     var art = Path.Combine(steam, "appcache", "librarycache", id);
                     if (Directory.Exists(art))
@@ -176,7 +184,7 @@ internal partial class Library
         }
     }
     internal bool CanAuto(Install m) => Data.AutoMods && !Data.Offline && m.Update && !m.Missing &&
-        m.Source=="managed" && !Data.Hidden.Contains(m.Local.App) && !Data.Pinned.Contains(m.Local.Id) &&
+        m.Source=="managed" && !Warn(m.Online!)&&!MissingDependencies(m.Online!).Any() && !Data.Hidden.Contains(m.Local.App) && !Data.Pinned.Contains(m.Local.Id) &&
         !Data.Queue.Any(j=>j.Item.Id==m.Local.Id) && Data.Games.TryGetValue(m.Local.App,out var game) &&
         Format.Same(m.Path,Path.Combine(Root(game),m.Local.Id));
     internal void UpdateInfo(IEnumerable<string> ids, Dictionary<string, Item> items)
@@ -191,7 +199,7 @@ internal partial class Library
     }
 }
 
-internal static class Installer
+internal static partial class Installer
 {
     static void NoLink(string path)
     {

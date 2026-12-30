@@ -16,6 +16,12 @@ internal static class Texts
         ["bn"]="বাংলা",["he"]="עברית",["ur"]="اردو",["sv"]="Svenska",["cs"]="Čeština",["ro"]="Română",
         ["el"]="Ελληνικά",["hu"]="Magyar",["da"]="Dansk",["fi"]="Suomi",["no"]="Norsk",["ms"]="Bahasa Melayu"
     };
+    internal static string DeviceLanguage(string locale)
+    {
+        string lang=locale.Split('-','_')[0].ToLowerInvariant();
+        lang=lang switch {"nb" or "nn"=>"no","iw"=>"he","in"=>"id",_=>lang};
+        return Languages.ContainsKey(lang)?lang:"en";
+    }
     static readonly Lazy<Dictionary<string,Dictionary<string,string>>> Translations=new(()=>
     {
         using var stream=typeof(Texts).Assembly.GetManifestResourceStream("ModHarbor.ui.languages.json");

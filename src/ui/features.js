@@ -46,7 +46,7 @@ function account(){
   }
   dialog('تسجيل الدخول إلى Steam',`<p>امسح الرمز بواسطة Steam Guard في تطبيق Steam على هاتفك وراجع تفاصيل طلب الدخول قبل تأكيده.</p>
     <div id="qr" class="qr">${icon('loader-circle','spin')}<small>جارٍ الاتصال بـ Steam…</small></div>
-    <p>لا تشارك الرمز مع أي شخص. لن يطلب ModHarbor كلمة مرورك، وتنتهي الجلسة عند إغلاق البرنامج.</p>`,btn('close','متابعة كضيف','arrow-left'));
+    <p>${label(33)}</p><p>لا تشارك الرمز مع أي شخص. لن يطلب ModHarbor كلمة مرورك، وتنتهي الجلسة عند إغلاق البرنامج.</p>`,btn('close','متابعة كضيف','arrow-left'));
   loginPending=true;
   call('signIn').then(()=>{
     if(loginPending){loginPending=false;popup.close();subTab='account';go('subs');toast('تم تسجيل الدخول إلى Steam');}
@@ -63,15 +63,14 @@ function browsePage(){
   if(db.offline)return title+empty('hard-drive','الوضع المحلي مفعّل','تصفّح ملفات Steam المثبّتة أو أوقف الوضع المحلي للبحث في الورشة.',btn('subs','اشتراكاتي المحلية','package','secondary'));
   if(!games.length)return title+empty('gamepad-2','أضف لعبة للبدء','ابحث عن لعبتك بالاسم أو الرقم.',btn('add','إضافة لعبة','plus','primary'));
   if(!r)return title+controls+(o.busy?empty('loader-circle','جارٍ تحميل المودات…',''):empty('gamepad-2','اختر لعبة لتصفّح موداتها','يمكنك عرض المودات حسب رواجها أو البحث بالاسم.'));
-  const found=r.items.map(i=>`<article class="shopCard">${box("shop",i.id)}
-     <div class="cover">${icon('package')}${i.image?`<img src="${html(i.image)}" loading="lazy" referrerpolicy="no-referrer" alt="">`:''}
+  const found=r.items.map(i=>`<article class="shopCard ${selections('shop').has(i.id)?'picked':''}"><label class="pickLabel">${box('shop',i.id)}<span>تحديد المود</span></label>
+     <div class="cover">${icon('package')}${i.image&&!db.lite?`<img src="${html(i.image)}" loading="lazy" referrerpolicy="no-referrer" alt="">`:''}
        ${db.mods[i.id]?badge('في المكتبة','good','check'):''}</div>
      <div class="col"><h3 dir="auto" class="clip" title="${html(i.title)}">${html(i.title)}</h3>
       <div class="between"><small>${date(i.time)}</small><small dir="ltr">${size(i.size)}</small></div>
       <div class="flex">${btn('shopPreview','معاينة','download','compact secondary grow',i.id)}${btn('workshop','','external-link','',i.id,'صفحة المود')}</div></div></article>`).join('');
-  return title+controls+`<div class="between section"><h3>${r.total.toLocaleString('en-US')} نتيجة</h3>
-  <div class="flex">${o.page>1?btn('prevShop','','chevron-right','','','السابق'):''}<small>صفحة ${o.page}</small>${r.total>o.page*18?btn('nextShop','','chevron-left','','','التالي'):''}</div></div>
-  <div id="selection">${selectionTools()}</div>${found?`<div class="games">${found}</div>`:empty('search','لا توجد نتائج لهذه اللعبة','غيّر كلمات البحث أو اختر لعبة أخرى.')}`;
+  return title+controls+`<label class="flex"><input type="checkbox" id="hoverSelect" ${db.hoverSelect?'checked':''}>${label(45)}</label>${paging(o,r)}
+  <div id="selection">${selectionTools()}</div>${found?`<div class="games">${found}</div>${paging(o,r)}`:empty('search','لا توجد نتائج لهذه اللعبة','غيّر كلمات البحث أو اختر لعبة أخرى.')}`;
 }
 async function loadShop(page=1){
   const id=$('#browseApp')?.value||'';
