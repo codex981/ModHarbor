@@ -11,21 +11,22 @@ function firstVisit(){
  ${pictures()}${prefRow('findGames',label(5),db.findGames,label(60))}${prefRow('alerts',label(58),db.alerts,label(59))}
  ${prefRow('check','فحص المودات عند التشغيل',db.checkOnStart,label(61))}
  ${prefRow('updates','تنزيل تحديثات البرنامج تلقائيًا',db.autoApp,label(62))}
+ ${prefRow('compatibility',label(8),db.compatibility,label(9))}
  ${prefRow('offline','الوضع المحلي',db.offline,label(63))}</div>
- ${btn('startWorkspace',label(6),'arrow-left','primary')}</section>`;
+ ${btn('startWorkspace',words[2],'check','primary')}</section>`;
 }
 function appearance(){
  return `<section class="panel col"><h3>${label(7)}</h3>
  ${themes()}
  <div class="setupPrefs">${prefRow('lite',label(3),db.lite,label(4))}${pictures()}${prefRow('findGames',label(5),db.findGames,label(60))}${prefRow('alerts',label(58),db.alerts,label(59))}
  ${prefRow('compatibility',label(8),db.compatibility,label(9))}</div>
- <div class="actions wrap">${btn('scanDeep',label(74),'search','compact')+btn('discover',label(5),'folder-search','compact')+btn('transfer',label(10),'folder-open','compact')+btn('security',label(11),'shield-check','compact')}</div></section>`;
+ <div class="actions wrap">${btn('scanAll','فحص الجهاز','folder-search','compact')+btn('scanDeep',label(74),'search','compact flat')+btn('discover',label(5),'folder-search','compact')+btn('transfer',label(10),'folder-open','compact')+btn('security',label(11),'shield-check','compact')}</div></section>`;
 }
 function sharing(){
  return btn('shareOpen',label(12),'upload','compact secondary')+btn('receive',label(13),'download','compact');
 }
 function gameHub(){
- return header(menuActions()+btn('scanAll','فحص الجهاز','folder-search','compact')+btn('transfer',label(10),'folder-open','compact')+btn('add','إضافة لعبة','plus','compact primary'))+
+ return header(menuActions()+btn('transfer',label(10),'folder-open','compact')+btn('add','إضافة لعبة','plus','compact primary'))+
  `<section class="panel between wrap"><div><h2>اختر لعبة</h2><small>${games.length} · ${label(14)}</small></div>
  <div class="actions wrap"><select id="appFilter" aria-label="اختر لعبة">${option('','اختر لعبة','')}${games.map(g=>option(g.id,g.name,'')).join('')}</select>
  ${btn('allGames','كل الألعاب','layers-3','compact')}</div></section>
@@ -103,7 +104,7 @@ function changePrompt(id,path){
  const g=db.games[id],old=(id==='294100'&&state.repairPath)||root(id);
  const local=gameMods(id).filter(m=>!m.missing&&m.source!=='steam'&&m.path.slice(0,m.path.lastIndexOf('\\')).toLowerCase()===old.replace(/\\+$/,'').toLowerCase());
  const manual=local.filter(m=>m.source==='manual'&&!(id==='294100'&&state.repairPath));
- dialog(label(14),`<h3>${html(g.name)}</h3>${pathBox(old)}<small>${label(82)}</small>${pathBox(path)}
+ dialog(label(14),`<h3>${html(g.name)}</h3>${destination(id)}<small>${label(82)}</small>${pathBox(path)}
   <label class="flex"><input id="moveFiles" type="checkbox" checked>${label(30)} · ${local.filter(m=>m.source==='managed').length}</label>
   ${manual.length?`<details><summary>${label(31)} · ${manual.length}</summary><button data-act="manualAll" class="flat compact">تحديد الكل</button>
   <div class="scroll col">${manual.map(m=>`<label class="flex"><input type="checkbox" class="moveManual" value="${m.local.id}"><bdi>${html(m.local.title)}</bdi></label>`).join('')}</div></details>`:''}
@@ -114,9 +115,9 @@ async function flowAction(action,id){
  switch(action){
   case 'startWorkspace':{
     const settings=Object.fromEntries([...document.querySelectorAll('[data-switch]')].map(x=>[x.dataset.switch,x.checked]));
-    await call('setup',{...settings,pictures:$('#pictures').value,theme:db.theme});break;
+    await call('setup',{...settings,pictures:$('#pictures').value,theme:db.theme,accent:db.accent});break;
   }
-  case 'theme':await themeChange(id);break;
+  case 'accent':case 'theme':await themeChange(action,id);break;
   case 'security':dialog(label(11),`<div class="notice">${label(33)}</div><p>${label(34)}</p><p>${label(35)}</p><p>${label(36)}</p>`);break;
   case 'allGames':go('library','*');break;
   case 'shareOpen':shareDialog(id);break;

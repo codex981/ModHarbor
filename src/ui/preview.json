@@ -1,0 +1,322 @@
+{
+ "ar": [
+  "الخلفية",
+  "لون التمييز",
+  "موافق",
+  "لم يُحدّد مجلد بعد",
+  "سيُنشأ عند التثبيت",
+  "رفض Windows طلب الصلاحية",
+  "تعذّر الاتصال بأداة الفحص",
+  "توقفت أداة الفحص قبل الاكتمال"
+ ],
+ "en": [
+  "Background",
+  "Accent",
+  "OK",
+  "No folder selected",
+  "Created on installation",
+  "Windows elevation declined",
+  "Could not connect to scanner",
+  "Scanner stopped unexpectedly"
+ ],
+ "ru": [
+  "Фон",
+  "Акцент",
+  "ОК",
+  "Папка не выбрана",
+  "Будет создана при установке",
+  "В повышении прав отказано",
+  "Нет связи со сканером",
+  "Сканер остановлен до завершения"
+ ],
+ "tr": [
+  "Arka plan",
+  "Vurgu",
+  "Tamam",
+  "Klasör seçilmedi",
+  "Kurulumda oluşturulur",
+  "Yönetici izni reddedildi",
+  "Tarayıcıya bağlanılamadı",
+  "Tarama erken durdu"
+ ],
+ "de": [
+  "Hintergrund",
+  "Akzent",
+  "OK",
+  "Kein Ordner ausgewählt",
+  "Wird bei der Installation erstellt",
+  "Administratorrechte abgelehnt",
+  "Scanner nicht erreichbar",
+  "Scan vorzeitig beendet"
+ ],
+ "fr": [
+  "Arrière-plan",
+  "Accent",
+  "OK",
+  "Aucun dossier choisi",
+  "Créé à l’installation",
+  "Élévation refusée",
+  "Scanner inaccessible",
+  "Analyse interrompue"
+ ],
+ "es": [
+  "Fondo",
+  "Acento",
+  "Aceptar",
+  "Sin carpeta elegida",
+  "Se creará al instalar",
+  "Permiso de administrador denegado",
+  "Sin conexión con el escáner",
+  "Análisis interrumpido"
+ ],
+ "pt": [
+  "Fundo",
+  "Destaque",
+  "OK",
+  "Nenhuma pasta selecionada",
+  "Criada ao instalar",
+  "Permissão de administrador negada",
+  "Não foi possível conectar ao scanner",
+  "Análise interrompida"
+ ],
+ "it": [
+  "Sfondo",
+  "Accento",
+  "OK",
+  "Nessuna cartella selezionata",
+  "Creata durante l’installazione",
+  "Permessi di amministratore negati",
+  "Scanner non raggiungibile",
+  "Scansione interrotta"
+ ],
+ "zh": [
+  "背景",
+  "强调色",
+  "确定",
+  "未选择文件夹",
+  "安装时创建",
+  "管理员权限请求被拒绝",
+  "无法连接扫描程序",
+  "扫描意外中止"
+ ],
+ "ja": [
+  "背景",
+  "アクセント",
+  "OK",
+  "フォルダー未選択",
+  "インストール時に作成",
+  "管理者権限が拒否されました",
+  "スキャナーに接続できません",
+  "スキャンが中断されました"
+ ],
+ "ko": [
+  "배경",
+  "강조색",
+  "확인",
+  "폴더 미선택",
+  "설치 시 생성",
+  "관리자 권한이 거부되었습니다",
+  "스캐너에 연결할 수 없습니다",
+  "검색이 중단되었습니다"
+ ],
+ "hi": [
+  "पृष्ठभूमि",
+  "मुख्य रंग",
+  "ठीक है",
+  "फ़ोल्डर नहीं चुना",
+  "इंस्टॉल करते समय बनेगा",
+  "व्यवस्थापक अनुमति अस्वीकृत",
+  "स्कैनर से संपर्क नहीं हुआ",
+  "स्कैन बीच में रुक गया"
+ ],
+ "id": [
+  "Latar",
+  "Aksen",
+  "OK",
+  "Folder belum dipilih",
+  "Dibuat saat pemasangan",
+  "Izin administrator ditolak",
+  "Pemindai tidak terhubung",
+  "Pemindaian terhenti"
+ ],
+ "vi": [
+  "Nền",
+  "Màu nhấn",
+  "Đồng ý",
+  "Chưa chọn thư mục",
+  "Tạo khi cài đặt",
+  "Quyền quản trị bị từ chối",
+  "Không thể kết nối trình quét",
+  "Quá trình quét bị gián đoạn"
+ ],
+ "pl": [
+  "Tło",
+  "Akcent",
+  "OK",
+  "Nie wybrano folderu",
+  "Zostanie utworzony przy instalacji",
+  "Odmówiono uprawnień administratora",
+  "Brak połączenia ze skanerem",
+  "Skanowanie przerwane"
+ ],
+ "nl": [
+  "Achtergrond",
+  "Accent",
+  "OK",
+  "Geen map gekozen",
+  "Wordt bij installatie gemaakt",
+  "Beheerdersrechten geweigerd",
+  "Geen verbinding met scanner",
+  "Scan onverwacht gestopt"
+ ],
+ "uk": [
+  "Фон",
+  "Акцент",
+  "Гаразд",
+  "Папку не вибрано",
+  "Буде створено під час встановлення",
+  "У правах адміністратора відмовлено",
+  "Немає зв’язку зі сканером",
+  "Сканування перервано"
+ ],
+ "fa": [
+  "پس‌زمینه",
+  "رنگ تأکید",
+  "تأیید",
+  "پوشه انتخاب نشده",
+  "هنگام نصب ایجاد می‌شود",
+  "دسترسی مدیر رد شد",
+  "اتصال به اسکنر ممکن نیست",
+  "اسکن ناتمام ماند"
+ ],
+ "th": [
+  "พื้นหลัง",
+  "สีเน้น",
+  "ตกลง",
+  "ไม่ได้เลือกโฟลเดอร์",
+  "สร้างเมื่อติดตั้ง",
+  "ไม่ได้รับสิทธิ์ผู้ดูแลระบบ",
+  "เชื่อมต่อเครื่องมือสแกนไม่ได้",
+  "การสแกนหยุดก่อนเสร็จ"
+ ],
+ "bn": [
+  "পটভূমি",
+  "প্রধান রঙ",
+  "ঠিক আছে",
+  "ফোল্ডার নির্বাচিত হয়নি",
+  "ইনস্টলের সময় তৈরি হবে",
+  "প্রশাসকের অনুমতি প্রত্যাখ্যাত",
+  "স্ক্যানারে সংযোগ হয়নি",
+  "স্ক্যান অসম্পূর্ণ"
+ ],
+ "he": [
+  "רקע",
+  "הדגשה",
+  "אישור",
+  "לא נבחרה תיקייה",
+  "תיווצר בהתקנה",
+  "הרשאת מנהל נדחתה",
+  "אין חיבור לסורק",
+  "הסריקה נעצרה"
+ ],
+ "ur": [
+  "پس منظر",
+  "نمایاں رنگ",
+  "ٹھیک ہے",
+  "کوئی فولڈر نہیں چنا",
+  "انسٹال کے وقت بنے گا",
+  "منتظم کی اجازت مسترد ہوئی",
+  "اسکینر سے رابطہ نہیں ہوا",
+  "اسکین ادھورا رہ گیا"
+ ],
+ "sv": [
+  "Bakgrund",
+  "Accent",
+  "OK",
+  "Ingen mapp vald",
+  "Skapas vid installation",
+  "Administratörsbehörighet nekades",
+  "Kan inte ansluta till skannern",
+  "Sökningen avbröts"
+ ],
+ "cs": [
+  "Pozadí",
+  "Zvýraznění",
+  "OK",
+  "Složka nevybrána",
+  "Vytvoří se při instalaci",
+  "Oprávnění správce zamítnuto",
+  "Nelze se připojit ke skeneru",
+  "Kontrola byla přerušena"
+ ],
+ "ro": [
+  "Fundal",
+  "Accent",
+  "OK",
+  "Niciun folder ales",
+  "Creat la instalare",
+  "Drepturi de administrator refuzate",
+  "Conectare la scaner eșuată",
+  "Scanare întreruptă"
+ ],
+ "el": [
+  "Φόντο",
+  "Έμφαση",
+  "Εντάξει",
+  "Δεν επιλέχθηκε φάκελος",
+  "Δημιουργείται στην εγκατάσταση",
+  "Απορρίφθηκαν τα δικαιώματα διαχειριστή",
+  "Αποτυχία σύνδεσης με τον σαρωτή",
+  "Η σάρωση διακόπηκε"
+ ],
+ "hu": [
+  "Háttér",
+  "Kiemelés",
+  "OK",
+  "Nincs kiválasztott mappa",
+  "Telepítéskor jön létre",
+  "Rendszergazdai engedély megtagadva",
+  "A kereső nem érhető el",
+  "A keresés leállt"
+ ],
+ "da": [
+  "Baggrund",
+  "Accent",
+  "OK",
+  "Ingen mappe valgt",
+  "Oprettes ved installation",
+  "Administratoradgang afvist",
+  "Ingen forbindelse til scanneren",
+  "Scanning afbrudt"
+ ],
+ "fi": [
+  "Tausta",
+  "Korostus",
+  "OK",
+  "Kansiota ei valittu",
+  "Luodaan asennettaessa",
+  "Järjestelmänvalvojan oikeudet evätty",
+  "Yhteys skanneriin epäonnistui",
+  "Haku keskeytyi"
+ ],
+ "no": [
+  "Bakgrunn",
+  "Aksent",
+  "OK",
+  "Ingen mappe valgt",
+  "Opprettes ved installasjon",
+  "Administratortilgang avvist",
+  "Ingen kontakt med skanneren",
+  "Søket ble avbrutt"
+ ],
+ "ms": [
+  "Latar belakang",
+  "Aksen",
+  "OK",
+  "Tiada folder dipilih",
+  "Dicipta semasa pemasangan",
+  "Kebenaran pentadbir ditolak",
+  "Gagal menyambung ke pengimbas",
+  "Imbasan terhenti"
+ ]
+}

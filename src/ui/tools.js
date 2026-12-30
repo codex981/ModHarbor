@@ -1,7 +1,11 @@
 "use strict";
 function themes(){
- const list=['harbor','black','ocean','violet','amber'];
- return `<div class="col"><div><b>${label(47)}</b><p>${label(154)}</p></div><div class="flex wrap themes">${list.map((k,n)=>`<button class="swatch" data-theme="${k}" data-act="theme" data-id="${k}" aria-pressed="${k===db.theme}"><i></i>${label(48+n)}${k===db.theme?icon('check'):''}</button>`).join('')}</div></div>`;
+ const palette=['harbor','black','ocean','violet','amber'];
+ function group(key,title){
+   const choices=palette.filter(k=>key==='theme'||k!=='black');
+   return `<div class="palette"><b>${title}</b><div class="flex wrap themes" role="group" aria-label="${html(title)}">${choices.map(k=>`<button class="swatch compact" data-${key}="${k}" data-act="${key}" data-id="${k}" aria-pressed="${k===db[key]}"><i></i>${label(48+palette.indexOf(k))}${k===db[key]?icon('check'):''}</button>`).join('')}</div></div>`;
+ }
+ return `<div class="paletteBox">${group('theme',words[0])}${group('accent',words[1])}</div>`;
 }
 function pictures(){
  return `<label class="pref between wrap"><span class="grow"><b class="pictureTitle">${label(53)}</b><small>${label(54)}</small></span><select id="pictures">${['full','small','off'].map((k,n)=>option(k,label(55+n),db.pictures)).join('')}</select></label>`;
@@ -18,20 +22,20 @@ function remoteImage(raw,width=340){
  }catch{return '';}
  return raw;
 }
-function themeChange(id){
- if(db.setupDone)return call('preference',{id:'theme',value:id});
- db.theme=id;document.documentElement.dataset.theme=id;
- document.querySelectorAll('.swatch').forEach(b=>{
+function themeChange(key,id){
+ db[key]=id;document.documentElement.dataset[key]=id;
+ document.querySelectorAll('.swatch[data-act="'+key+'"]').forEach(b=>{
   b.setAttribute('aria-pressed',b.dataset.id===id);b.querySelector('svg')?.remove();
   if(b.dataset.id===id)b.insertAdjacentHTML('beforeend',icon('check'));
  });
+ if(db.setupDone)return call('preference',{id:key,value:id});
 }
 function repairNote(id){
  if(!state.repairPath||id&&id!=='294100')return '';
  return `<div class="notice between wrap"><div class="grow"><b>RimWorld · ${label(82)}</b>${pathBox(root('294100'))}</div>${btn('repair',label(30),'folder-cog','compact','294100')}</div>`;
 }
 function menuActions(id=''){
- return btn('auditPick',label(64),'shield-check','compact secondary',id)+btn('scanDeep',label(74),'folder-search','compact');
+ return btn('auditPick',label(64),'shield-check','compact secondary',id);
 }
 function gamePrompt(id,all=false){
  return `<select id="chooseScope" class="wide" aria-label="اختر لعبة">${option('',all?label(144):'اختر لعبة',id)}${games.map(g=>option(g.id,g.name,id)).join('')}</select>`;
@@ -93,17 +97,18 @@ function scanTick(p){
  if(box)box.innerHTML=badge(label(78)+' · '+p.scanned)+badge(label(79)+' · '+p.denied);
 }
 async function startDeep(admin){
- scanning=true;
+ if(scanning)return;
+ scanning=true;foundGames=[];scanTick({scanned:0,denied:0});
  const out=$('#findResults');
  out.innerHTML=`<progress class="meter"></progress>${btn('stopDeep',label(77),'x','compact')}`;
- const foot=popup.querySelector('footer');foot.hidden=true;
+ const foot=popup.querySelector('footer');foot.hidden=true;foot.setAttribute("inert","");
  try{
   const hits=await call('deepScan',{admin});
   if(!out.isConnected)return;
-  foundGames=hits;
-  out.innerHTML=`<b>${hits.length?label(80)+' · '+hits.length:label(118)}</b>`+hits.map(h=>`<div class="row between"><div class="grow"><bdi>${html(h.name)}</bdi><small class="clip" dir="ltr" title="${html(h.path)}">${html(h.path)}</small></div>${btn('chooseDetected','اختيار','plus','compact',h.key)}</div>`).join('');
- }catch(e){if(out.isConnected)out.textContent=label(145);else return;}
- finally{scanning=false;foot.hidden=false;}
+  foundGames=hits.flatMap(h=>h.locations.map(l=>({...l,name:h.name,id:h.id})));
+  out.innerHTML=`<b>${hits.length?label(80)+' · '+hits.length:label(118)}</b>`+hits.map(h=>`<div class="row col"><bdi>${html(h.name)}</bdi>${h.locations.map(l=>`<div class="between"><div class="grow">${pathBox(l.path)}</div>${btn('chooseDetected','اختيار','plus','compact',l.key)}</div>`).join('')}</div>`).join('');
+ }catch(e){if(out.isConnected)out.textContent=e.message||String(e);}
+ finally{scanning=false;foot.hidden=false;foot.removeAttribute("inert");}
 }
 function shopStats(i){
  const n=(i.up||0)+(i.down||0);

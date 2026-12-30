@@ -137,7 +137,7 @@ async function featureAction(action,id){
     case 'refreshLocal':toast('عناصر Steam على الجهاز · '+await call('refreshLocal'));break;
     case 'copyAsk':{
       const i=state.subscriptions.find(m=>m.local.id===id).local;
-      dialog('نسخ المود المحلي',`<h3 dir="auto">${html(i.title)}</h3><p>سيبقى المود الأصلي في مكتبة Steam. تُحفظ نسخة احتياطية إذا كان المجلد المستهدف يديره البرنامج. تتوقف التحديثات التلقائية لهذه النسخة.</p>${pathBox(root(i.app)+'\\'+id)}
+      dialog('نسخ المود المحلي',`<h3 dir="auto">${html(i.title)}</h3><p>سيبقى المود الأصلي في مكتبة Steam. تُحفظ نسخة احتياطية إذا كان المجلد المستهدف يديره البرنامج. تتوقف التحديثات التلقائية لهذه النسخة.</p>${destination(i.app,id,true)}
         ${btn('config','تغيير مجلد اللعبة','folder-cog','flat compact',i.app)}`,btn('copyLocal','تأكيد النسخ','copy','primary',id));break;
     }
     case 'copyLocal':await call(action,{id});popup.close();toast('اكتمل النسخ دون اتصال');break;
@@ -151,7 +151,7 @@ async function featureAction(action,id){
       chosenOld=remote.rows[+id];
       dialog('تنزيل إصدار محدد',`<bdi>${html(item.title)}</bdi><b>${date(chosenOld.time,true)}</b>
         <p>سيُحفَظ المود الحالي الذي يديره البرنامج كنسخة احتياطية. سيُستثنى هذا الإصدار من التحديث التلقائي.</p>
-        ${pathBox(root(item.app)+'\\'+item.id)}<small>${state.signed?'حساب Steam':'تنزيل كضيف'}</small>`,btn('older','تأكيد التنزيل','download','primary',item.id));break;
+        ${destination(item.app,item.id,true)}<small>${state.signed?'حساب Steam':'تنزيل كضيف'}</small>`,btn('older','تأكيد التنزيل','download','primary',item.id));break;
     }
     case 'older':await call(action,{id,manifest:chosenOld.manifest});go('queue');break;
     default:await listsAction(action,id);

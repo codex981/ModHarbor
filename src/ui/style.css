@@ -215,11 +215,11 @@ html:not([lang=ar]) #toast{inset-inline-end:24px;inset-inline-start:auto}
 [data-theme=ocean]{--bg:#081526;--panel:#10233b;--line:#233c58;--accent:#71ccff;--accentBg:#123a58}
 [data-theme=violet]{--bg:#110f1c;--panel:#1e192b;--line:#383052;--accent:#c2a4ff;--accentBg:#38245c}
 [data-theme=amber]{--bg:#17130f;--panel:#211d17;--line:#43382b;--accent:#ffc76c;--accentBg:#43321e}
-html:not([data-theme=harbor]) :is(aside,dialog,.panel,.row,.game,.shopCard,.hero,.bulk,.infoline){background:var(--panel);border-color:var(--line)}
-html:not([data-theme=harbor]) .hero:before,html:not([data-theme=harbor]) .hero:after{opacity:.27}
-html:not([data-theme=harbor]) :is(button:not(.primary):not(.flat),input,textarea,select,.inset,.badge){background:color-mix(in srgb,var(--panel),var(--accent) 6%);border-color:var(--line)}
-html:not([data-theme=harbor]) :is(button.secondary,nav .active,.picked,.badge.good){background:var(--accentBg);color:var(--accent);border-color:var(--accent)}
-html:not([data-theme=harbor]) button:hover{border-color:var(--accent)}
+html[data-accent] :is(aside,dialog,.panel,.row,.game,.shopCard,.hero,.bulk,.infoline){background:var(--panel);border-color:var(--line)}
+html[data-accent] .hero:before,html[data-accent] .hero:after{opacity:.27}
+html[data-accent] :is(button:not(.primary):not(.flat),input,textarea,select,.inset,.badge){background:color-mix(in srgb,var(--panel),var(--accent) 6%);border-color:var(--line)}
+html[data-accent] :is(button.secondary,nav .active,.picked,.badge.good){background:var(--accentBg);color:var(--accent);border-color:var(--accent)}
+html[data-accent] button:hover{border-color:var(--accent)}
 html[data-theme=black] aside,html[data-theme=black] .hero{background:#000}
 html[data-theme=black] .hero:before,html[data-theme=black] .hero:after{display:none}
 .lite *,.lite *:after,.lite *:before{animation:none!important;transition:none!important;scroll-behavior:auto!important;backdrop-filter:none!important}
@@ -298,3 +298,32 @@ dialog input.grow{min-width:95px}
  .onboard .setupPrefs .pref+.pref{border-top:1px solid var(--line)}
 }
 @media(max-width:940px){.onboard{gap:10px;padding:20px}.onboard .setupPrefs{display:flex;flex-direction:column}}
+/* Surface shades and the action color are independent. */
+[data-accent=harbor]{--accent:#59e3c4}
+[data-accent=violet]{--accent:#c4a2ff}
+[data-accent=ocean]{--accent:#71ccff}
+[data-accent=amber]{--accent:#ffc76c}
+html[data-accent]{--accentBg:color-mix(in srgb,var(--panel),var(--accent) 15%);--lift:color-mix(in srgb,var(--panel),white 6%);--edge:color-mix(in srgb,var(--line),var(--accent) 32%)}
+.paletteBox{grid-column:1/-1;display:grid;gap:12px}
+.palette{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.palette b{min-width:6rem}
+.palette .themes{gap:7px}
+.palette .swatch{position:relative;gap:7px;padding-inline:10px;min-height:36px;height:auto}
+.palette .swatch[data-theme] i{background:var(--bg);border:1px solid #ffffff63}
+.palette .swatch[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:1px}
+.palette .swatch[data-theme]{color:var(--fg)}
+.palette .swatch[data-theme][aria-pressed=true]{outline-color:currentColor}
+.swatch[data-accent] i{background:var(--accent)}
+html[data-accent] .primary,html[data-accent] .brand .mark{background:var(--accent);color:#101019}
+html[data-accent] .primary:hover{background:color-mix(in srgb,var(--accent),white 22%)}
+html[data-accent] :is(.details,.inset,.revision,.notice,dialog .row,button.flat:hover){background:var(--lift);border-color:var(--line)}
+html[data-accent] :is(.panel .mark,.gamebody button.icon:hover,.infoline,nav button.active i,.badge.good,.picked){background:var(--accentBg);color:var(--accent);border-color:var(--edge)}
+html[data-accent] .hero:before{filter:grayscale(1);opacity:.36}
+html[data-accent] .hero:after{background:linear-gradient(to right,transparent 20%,var(--panel) 54%);opacity:1}
+html[data-accent] .hero p{color:var(--weak)}
+html[data-accent] .dot{background:var(--accent);box-shadow:0 0 8px var(--edge)}
+html[data-accent] .sourcePath{padding:10px 13px;border-radius:12px;background:var(--accentBg);min-width:0;margin-top:8px}
+.sourcePath .path,#findResults .path{direction:ltr;text-align:left;overflow-wrap:anywhere;white-space:normal;user-select:text}
+.sourcePath bdi{color:var(--accent);font-weight:600}
+.onboard .primary{position:sticky;bottom:8px;min-height:44px}
+[hidden]{display:none!important}

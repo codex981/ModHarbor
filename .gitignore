@@ -10,3 +10,5 @@ out/
 *.pdb
 *.local
 TestResults/
+/target/
+/dist/

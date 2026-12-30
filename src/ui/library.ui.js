@@ -129,7 +129,7 @@ document.addEventListener('change',e=>{
   if(el.id==='listSelect'){listKey=el.value;go('subs');}
   if(el.id==='language'){
     const draft=db.setupDone?null:Object.fromEntries([...document.querySelectorAll('.onboard [data-switch]')].map(x=>[x.dataset.switch,x.checked]));
-    call('language',{id:el.value,draft,theme:db.theme,pictures:$('#pictures')?.value}).catch(error);
+    call('language',{id:el.value,draft,theme:db.theme,accent:db.accent,pictures:$('#pictures')?.value}).catch(error);
   }
 });
 document.addEventListener('DOMContentLoaded',()=>{
