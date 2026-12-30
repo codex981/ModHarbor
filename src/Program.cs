@@ -1,0 +1,321 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+namespace ModHarbor;
+
+internal static class Program
+{
+    [STAThread]
+    static void Main()
+    {
+        using var guard = new Mutex(true, @"Local\ModHarbor.Desktop", out bool created);
+        if (!created) {MessageBox.Show("التطبيق مفتوح بالفعل.", "ModHarbor");return;}
+        ApplicationConfiguration.Initialize();
+        try
+        {
+            var lib = new Library(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ModHarbor"));
+            lib.Detect(Library.SteamRoot);
+            Application.Run(new HarborForm(lib));
+        }
+        catch (Exception ex) {MessageBox.Show(ex.Message,"ModHarbor",MessageBoxButtons.OK,MessageBoxIcon.Error);}
+    }
+}
+
+internal class HarborForm : Form
+{
+    const string Origin = "https://modharbor.local/";
+    internal readonly WebView2 View = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(12,16,22) };
+    readonly Library lib;
+    Catalog Data => lib.Data;
+    readonly Dictionary<string, Item> preview = [];
+    List<Release>? versions;
+    bool running, paused, checking, closing;
+    CancellationTokenSource? active;
+    string phase = "";
+    [DllImport("dwmapi.dll")]
+    static extern int DwmSetWindowAttribute(IntPtr handle, int attr, ref int value, int size);
+    internal HarborForm(Library library)
+    {
+        lib = library; paused = Data.Queue.Count > 0;
+        Text = "ModHarbor";
+        BackColor = View.DefaultBackgroundColor;
+        StartPosition = FormStartPosition.CenterScreen;
+        MinimumSize = new Size(810, 580);
+        ClientSize = new Size(1216, 778);
+        Icon = Icon.ExtractAssociatedIcon(Environment.ProcessPath!);
+        Controls.Add(View);
+        Shown += async (_, _) =>
+        {
+            int dark = 1;
+            DwmSetWindowAttribute(Handle,20,ref dark,4);
+            try { await Init(); }
+            catch (Exception e)
+            {
+                MessageBox.Show("تعذّر تشغيل الواجهة. تحقّق من تثبيت Microsoft Edge WebView2 Runtime.\n"+e.Message,Text);
+                Close();
+            }
+        };
+        FormClosing += (_, e) =>
+        {
+            if (running)
+            {
+                e.Cancel = true;
+                if (closing || MessageBox.Show(this,"هناك تنزيل جارٍ. هل تريد إيقافه وحفظ قائمة الانتظار؟",Text,MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+                closing = true; paused = true; active?.Cancel();
+            }
+            else lib.Save();
+        };
+    }
+
+    async Task Init()
+    {
+        var env = await CoreWebView2Environment.CreateAsync(null,Path.Combine(lib.Home,"Browser"));
+        await View.EnsureCoreWebView2Async(env);
+        var core = View.CoreWebView2;
+        core.Settings.AreDefaultContextMenusEnabled = false;
+        core.Settings.AreDevToolsEnabled = false;
+        core.Settings.IsStatusBarEnabled = false;
+        core.Settings.IsZoomControlEnabled = false;
+        core.Settings.AreBrowserAcceleratorKeysEnabled = false;
+        core.NewWindowRequested += (_,e) => e.Handled = true;
+        core.NavigationStarting += (_,e) => e.Cancel = e.Uri != Origin;
+        core.AddWebResourceRequestedFilter(Origin+"*",CoreWebView2WebResourceContext.All);
+        core.WebResourceRequested += (_,e) =>
+        {
+            var name = new Uri(e.Request.Uri).AbsolutePath.TrimStart('/');
+            if (name == "") name = "index.html";
+            Stream? stream = null;
+            try
+            {
+                if (name.StartsWith("cover/") && lib.Covers.TryGetValue(name[6..], out var art))
+                    stream = new MemoryStream(File.ReadAllBytes(art));
+                else if (!name.Contains('/'))
+                    stream = typeof(Program).Assembly.GetManifestResourceStream("ModHarbor.ui." + name);
+            }
+            catch (IOException) {}
+            var mime = Path.GetExtension(name) switch {
+                ".html" => "text/html; charset=utf-8", ".css" => "text/css; charset=utf-8", ".js" => "application/javascript; charset=utf-8",
+                ".woff2" => "font/woff2", ".svg" => "image/svg+xml", ".txt" => "text/plain; charset=utf-8", _ => "image/jpeg" };
+            e.Response = env.CreateWebResourceResponse(stream,stream==null ? 404 : 200,stream==null?"Not found":"OK",
+                "Content-Type: "+mime+"\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff");
+        };
+        core.WebMessageReceived += async (_,e) =>
+        {
+            if (e.Source != Origin) return;
+            using var doc = JsonDocument.Parse(e.WebMessageAsJson);
+            var arg = doc.RootElement;
+            int seq = arg.GetProperty("seq").GetInt32();
+            try
+            {
+                var result = await HandleRequest(arg);
+                Send(new {seq, result});
+            }
+            catch (Exception ex) { Send(new {seq, error = Friendly(ex)}); }
+        };
+        core.Navigate(Origin);
+    }
+
+    static string Friendly(Exception e) => e switch
+    {
+        HttpRequestException => "تعذّر الاتصال بخدمة Steam. تحقّق من الإنترنت وأعد المحاولة.",
+        UnauthorizedAccessException => "لا توجد صلاحية للكتابة هنا. اختر مجلدًا آخر.",
+        OperationCanceledException => "أُلغيت العملية أو انتهت مهلة الاتصال.",
+        KeyNotFoundException or JsonException => "لم تتوفر بيانات صالحة. حاول مجددًا.",
+        _ => e.Message
+    };
+    void Send(object data)
+    {
+        if (!IsDisposed && !View.IsDisposed) View.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(data, Format.Json));
+    }
+    void State() => Send(new { data = Data, running, paused, checking, phase, home = lib.Home, covers = lib.Covers.Keys,
+        version = Releases.VersionString, ready = File.Exists(Path.Combine(lib.Home,"SteamCMD","steamcmd.exe")) });
+    void Save() { lib.Save(); State(); }
+    static void Open(string url) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+    static void Folder(string path)
+    {
+        if (!Directory.Exists(path)) throw new IOException("المجلد غير موجود.");
+        Process.Start(new ProcessStartInfo("explorer.exe") {UseShellExecute = false, ArgumentList = {path}});
+    }
+    string? Choose(string title, string initial)
+    {
+        using var picker = new FolderBrowserDialog {Description=title, UseDescriptionForTitle=true, InitialDirectory=initial, ShowNewFolderButton=true};
+        return picker.ShowDialog(this)==DialogResult.OK ? picker.SelectedPath : null;
+    }
+    async Task Check(string app)
+    {
+        if (checking) throw new IOException("الفحص جارٍ بالفعل.");
+        checking = true; State();
+        try
+        {
+            lib.Detect(Library.SteamRoot);
+            var ids = Data.Mods.Values.Where(m => app=="" || m.Local.App==app).Select(m=>m.Local.Id).ToArray();
+            var items = await Steam.Details(ids);
+            lib.UpdateInfo(ids,items);
+            if (app == "") Data.LastCheck = Format.Now;
+            lib.Save();
+        }
+        finally {checking=false;State();}
+    }
+    async Task<object?> HandleRequest(JsonElement req)
+    {
+        string Get(string name) => req.TryGetProperty(name,out var value) ? value.ToString() : "";
+        var id = Get("id");
+        switch (Get("action"))
+        {
+            case "init":
+                State(); return Data.CheckOnStart;
+            case "check":
+                await Check(id); return Data.Mods.Values.Count(m => (id=="" || m.Local.App==id) && m.Update);
+            case "startup": Data.CheckOnStart = req.GetProperty("value").GetBoolean(); Save(); break;
+            case "paste": return Clipboard.ContainsText() ? Clipboard.GetText() : "";
+            case "preview":
+            {
+                var ids = await Steam.Expand(Steam.Parse(Get("text")));
+                var details = await Steam.Details(ids);
+                if (details.Count==0) throw new IOException("لا توجد مودات متاحة بهذه الأرقام. تأكّد من أن الصفحة عامة.");
+                var missing = details.Values.Select(m=>m.App).Distinct().Where(a=>!Data.Games.ContainsKey(a)).ToArray();
+                var games = new List<Game>();
+                foreach (var group in missing.Chunk(5)) games.AddRange(await Task.WhenAll(group.Select(Steam.Lookup)));
+                foreach (var game in games) Data.Games.TryAdd(game.Id,game);
+                preview.Clear();
+                foreach (var (key,item) in details) preview[key]=item;
+                lib.UpdateInfo(ids,details); Save();
+                return new {items = details.Values, skipped = ids.Length-details.Count};
+            }
+            case "add":
+            {
+                var key = Format.Id(id.Trim());
+                if (Data.Games.TryGetValue(key,out var existing)) return existing.Id;
+                var name = Get("name").Trim();
+                Game game = name.Length == 0 ? await Steam.Lookup(key) : new Game(key,name[..Math.Min(120,name.Length)]);
+                Data.Games.TryAdd(key,game); Save(); return key;
+            }
+            case "pick": case "reset":
+            {
+                var g = Data.Games[id];
+                var path = Get("action")=="reset" ? "" : Choose("اختر مجلد المودات • " + g.Name,lib.Root(g));
+                if (path==null) return false;
+                if (path!="") path=Installer.ValidateRoot(path,lib.Home);
+                Data.Games[id] = g with {Folder=path};
+                Save(); return true;
+            }
+            case "scan":
+                var count = lib.Scan(Data.Games[id]); Save(); return count;
+            case "gameFolder":
+                var root=Installer.ValidateRoot(lib.Root(Data.Games[id]),lib.Home);
+                Directory.CreateDirectory(root);Folder(root);break;
+            case "modFolder": Folder(Data.Mods[id].Path); break;
+            case "dataFolder": Folder(lib.Home); break;
+            case "workshop": Open(Steam.Workshop+Format.Id(id)); break;
+            case "browse": Open("https://steamcommunity.com/workshop/"+(id==""?"":"browse/?appid="+Format.Id(id)));break;
+            case "github": Open("https://github.com/"+Releases.Repo+"/releases");break;
+            case "gh": Open("https://cli.github.com/");break;
+            case "releases": versions=await Releases.List();return versions;
+            case "upgrade":
+            {
+                var latest = versions?.FirstOrDefault() ?? throw new IOException("افحص التحديثات أولًا.");
+                var folder = Choose("اختر مجلد حفظ الإصدار "+latest.Tag,Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+                if (folder==null) return false;
+                var file = await Releases.Download(latest,folder);
+                Folder(Path.GetDirectoryName(file)!);return true;
+            }
+            case "enqueue":
+            {
+                var jobs = new List<Job>();
+                foreach (var value in req.GetProperty("ids").EnumerateArray())
+                {
+                    var key = Format.Id(value.GetString());
+                    if (Data.Queue.Any(j=>j.Item.Id==key) || jobs.Any(j=>j.Item.Id==key)) continue;
+                    var item = preview.TryGetValue(key,out var i) ? i : Data.Mods[key].Online ?? Data.Mods[key].Local;
+                    var target = Installer.ValidateRoot(lib.Root(Data.Games[item.App]),lib.Home);
+                    jobs.Add(new(item,target));
+                }
+                Data.Queue.AddRange(jobs);Save();
+                if (!paused) _ = Pump();
+                return jobs.Count;
+            }
+            case "pause": paused=!paused;State();if (!paused) _=Pump();break;
+            case "cancel":
+                if (running && Data.Queue.FirstOrDefault()?.Item.Id==id) active?.Cancel();
+                else {Data.Queue.RemoveAll(j=>j.Item.Id==id);Save();}
+                break;
+            case "restore":
+            {
+                if (Data.Queue.Any(j=>j.Item.Id==id)) throw new IOException("انتظر اكتمال التنزيل.");
+                var m = Data.Mods[id];
+                var entry = Data.History.FirstOrDefault(h=>h.Item.Id==id && h.Path==m.Path && h.Previous!=null && Directory.Exists(h.Backup))
+                    ?? throw new IOException("لا توجد نسخة احتياطية متاحة.");
+                Remember(Installer.Revert(entry,m),m.Online); Save(); break;
+            }
+            case "export":
+            {
+                var mods = Data.Mods.Values.Where(m=>id=="" || m.Local.App==id).ToArray();
+                if (mods.Length==0) throw new IOException("لا توجد روابط للتصدير.");
+                using var save = new SaveFileDialog {FileName="Workshop"+(id!=""?"-"+id:"")+".txt", Filter="Text (*.txt)|*.txt"};
+                if (save.ShowDialog(this)!=DialogResult.OK) return false;
+                File.WriteAllLines(save.FileName,mods.Select(m=>Steam.Workshop+m.Local.Id));
+                return true;
+            }
+            case "import":
+            {
+                using var open = new OpenFileDialog {Filter="Text (*.txt)|*.txt"};
+                if (open.ShowDialog(this)!=DialogResult.OK) return null;
+                if (new FileInfo(open.FileName).Length>600000) throw new IOException("الملف كبير جدًا.");
+                return File.ReadAllText(open.FileName);
+            }
+            case "license":
+                return string.Join("\n\n",new[]{"Plex","Lucide","WebView2","WebView2Notice","Dotnet","Desktop","DotnetNotices"}.Select(x=>{
+                    using var input=typeof(Program).Assembly.GetManifestResourceStream("ModHarbor.ui."+x+".txt");
+                    return input==null?"":x+"\n"+new StreamReader(input).ReadToEnd();
+                }));
+        }
+        return null;
+    }
+    void Remember(Entry entry,Item? online)
+    {
+        Data.Mods[entry.Item.Id] = new(entry.Item,entry.Path,"managed",entry.Date,online,online==null?0:Format.Now);
+        Data.History.Insert(0,entry);
+    }
+    async Task Pump()
+    {
+        if (running || paused || Data.Queue.Count==0) return;
+        running=true;
+        try
+        {
+            while (!paused && Data.Queue.Count>0)
+            {
+                var job = Data.Queue[0]; var item = job.Item;
+                active = new(); var cts=active;
+                phase="تجهيز التنزيل"; State();
+                try
+                {
+                    var progress = new Progress<string>(s=>{if(cts==active) {phase=s;Send(new {progress=s});}});
+                    var (download,source) = await Steam.Fetch(Path.Combine(lib.Home,"SteamCMD"),item,progress,cts.Token);
+                    phase="تثبيت الملفات";State();
+                    var old=Data.Mods.GetValueOrDefault(item.Id);
+                    var entry=await Task.Run(()=>Installer.Deploy(download,source,Installer.ValidateRoot(job.Root,lib.Home),old,cts.Token));
+                    Remember(entry,download.Time>item.Time ? download:item);
+                    Send(new {toast="اكتمل تثبيت "+item.Title});
+                }
+                catch (Exception e)
+                {
+                    if (closing && cts.IsCancellationRequested) break;
+                    var message=cts.IsCancellationRequested?"أُلغي التنزيل":Friendly(e);
+                    Data.History.Insert(0,new(item,cts.IsCancellationRequested?"cancel":"failed",Format.Now,"",message));
+                    Send(new {toast=message,failed=true});
+                }
+                finally {active=null;cts.Dispose();}
+                Data.Queue.RemoveAt(0);lib.Save();
+            }
+        }
+        catch (Exception ex) { paused=true;Send(new {toast=Friendly(ex),failed=true}); }
+        finally
+        {
+            running=false;phase="";State();
+            if (closing) BeginInvoke(Close);
+        }
+    }
+}
