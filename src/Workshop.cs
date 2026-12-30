@@ -13,7 +13,7 @@ internal record Results(Item[] Items, uint Total);
 internal record Timeline(Revision[] Rows, uint Total);
 
 /// One short-lived CM session. Sign-in uses the Steam Mobile app. No tokens are persisted.
-internal sealed class Workshop : IDisposable
+internal sealed partial class Workshop : IDisposable
 {
     readonly SteamClient client = new();
     readonly CancellationTokenSource lifetime = new();

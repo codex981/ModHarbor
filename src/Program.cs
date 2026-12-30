@@ -18,7 +18,15 @@ internal static class Program
         {
             var lib = new Library(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ModHarbor"));
             lib.Detect(Library.SteamRoot);
-            Application.Run(new HarborForm(lib));
+            lib.ScanAll();
+            using var window=new HarborForm(lib);
+            Application.Run(window);
+            if(window.ResetRequested)
+            {
+                window.Dispose();
+                HarborForm.CleanAfterExit(lib,Environment.ProcessPath);
+                MessageBox.Show(Texts.Translate("تمت تهيئة البيانات. أعد تشغيل البرنامج.",lib.Data.Language),"ModHarbor");
+            }
         }
         catch (Exception ex) {MessageBox.Show(ex.Message,"ModHarbor",MessageBoxButtons.OK,MessageBoxIcon.Error);}
     }
@@ -32,7 +40,8 @@ internal partial class HarborForm : Form
     Catalog Data => lib.Data;
     readonly Dictionary<string, Item> preview = [];
     List<Release>? versions;
-    bool running, paused, checking, closing;
+    bool running, paused, checking, closing, initialized;
+    int requestsInFlight;
     CancellationTokenSource? active;
     string phase = "";
     [DllImport("dwmapi.dll")]
@@ -62,14 +71,14 @@ internal partial class HarborForm : Form
         FormClosed+=(_,_)=>{schedule.Dispose();Disconnect();};
         FormClosing += (_, e) =>
         {
-            if(installing.Count!=0){e.Cancel=true;MessageBox.Show("انتظر انتهاء النسخ المحلي.",Text);return;}
+            if(installing.Count!=0){e.Cancel=true;MessageBox.Show(Texts.Translate("انتظر انتهاء النسخ المحلي.",Data.Language),Text);return;}
             if (running)
             {
                 e.Cancel = true;
-                if (closing || MessageBox.Show(this,"هناك تنزيل جارٍ. هل تريد إيقافه وحفظ قائمة الانتظار؟",Text,MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+                if (closing || MessageBox.Show(this,Texts.Translate("هناك تنزيل جارٍ. هل تريد إيقافه وحفظ قائمة الانتظار؟",Data.Language),Text,MessageBoxButtons.YesNo) != DialogResult.Yes) return;
                 closing = true; paused = true; active?.Cancel();
             }
-            else lib.Save();
+            else if(!ResetRequested)lib.Save();
         };
     }
 
@@ -107,21 +116,23 @@ internal partial class HarborForm : Form
             var mime = Path.GetExtension(name) switch {
                 ".html" => "text/html; charset=utf-8", ".css" => "text/css; charset=utf-8", ".js" => "application/javascript; charset=utf-8",
                 ".woff2" => "font/woff2", ".svg" => "image/svg+xml", ".txt" => "text/plain; charset=utf-8", _ => "image/jpeg" };
+            if(stream!=null && (name.EndsWith(".js")&& name!="icons.js" || name=="index.html"))stream=Texts.Render(stream,name,Data.Language);
             e.Response = env.CreateWebResourceResponse(stream,stream==null ? 404 : 200,stream==null?"Not found":"OK",
                 "Content-Type: "+mime+"\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff");
         };
         core.WebMessageReceived += async (_,e) =>
         {
-            if (e.Source != Origin) return;
+            if (e.Source != Origin || ResetRequested || closing) return;
             using var doc = JsonDocument.Parse(e.WebMessageAsJson);
             var arg = doc.RootElement;
-            int seq = arg.GetProperty("seq").GetInt32();
+            int seq = arg.GetProperty("seq").GetInt32();requestsInFlight++;
             try
             {
                 var result = await HandleRequest(arg);
                 Send(new {seq, result});
             }
-            catch (Exception ex) { Send(new {seq, error = Friendly(ex)}); }
+            catch (Exception ex) { Send(new {seq, error = Texts.Translate(Friendly(ex),Data.Language)}); }
+            finally{requestsInFlight--;}
         };
         core.Navigate(Origin);
     }
@@ -137,21 +148,33 @@ internal partial class HarborForm : Form
     };
     void Send(object data)
     {
-        if (!IsDisposed && !View.IsDisposed) View.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(data, Format.Json));
+        if(IsDisposed || View.IsDisposed || ResetRequested)return;
+        var json=JsonSerializer.Serialize(data,Format.Json);
+        if(Data.Language!="ar")
+        {
+            var message=System.Text.Json.Nodes.JsonNode.Parse(json)!.AsObject();
+            foreach(var key in new[]{"phase","toast","progress"})
+                if(message[key]!=null)message[key]=Texts.Translate(message[key]!.ToString(),Data.Language);
+            if(message["data"]?["history"] is System.Text.Json.Nodes.JsonArray history)
+                foreach(var h in history)if(h?["error"]!=null)h["error"]=Texts.Translate(h["error"]!.ToString(),Data.Language);
+            json=message.ToJsonString();
+        }
+        View.CoreWebView2.PostWebMessageAsJson(json);
     }
     void State() => Send(new { data = Data, running, paused, checking, phase, home = lib.Home, covers = lib.Covers.Keys,
-        signed=Signed, subscriptions=lib.Subscriptions.Values, stagedUpdate,
+        signed=Signed, subscriptions=lib.Subscriptions.Values, stagedUpdate, syncing, cloudVisible=Cached!=null, languages=Texts.Languages,
         version = Releases.VersionString, ready = File.Exists(Path.Combine(lib.Home,"SteamCMD","steamcmd.exe")) });
     void Save() { lib.Save(); State(); }
     static void Open(string url) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
     static void Folder(string path)
     {
+        if(File.Exists(path))path=Path.GetDirectoryName(path)!;
         if (!Directory.Exists(path)) throw new IOException("المجلد غير موجود.");
         Process.Start(new ProcessStartInfo("explorer.exe") {UseShellExecute = false, ArgumentList = {path}});
     }
     string? Choose(string title, string initial)
     {
-        using var picker = new FolderBrowserDialog {Description=title, UseDescriptionForTitle=true, InitialDirectory=initial, ShowNewFolderButton=true};
+        using var picker = new FolderBrowserDialog {Description=Texts.Translate(title,Data.Language), UseDescriptionForTitle=true, InitialDirectory=initial, ShowNewFolderButton=true};
         return picker.ShowDialog(this)==DialogResult.OK ? picker.SelectedPath : null;
     }
     async Task Check(string app,bool automatic=false)
@@ -162,7 +185,8 @@ internal partial class HarborForm : Form
         try
         {
             lib.Detect(Library.SteamRoot);
-            var ids = Data.Mods.Values.Where(m => (app=="" || m.Local.App==app) && !Data.Hidden.Contains(m.Local.App) && (!automatic||Data.CheckOnStart||m.Source=="managed")).Select(m=>m.Local.Id).ToArray();
+            if(app=="")lib.ScanAll();else lib.Scan(Data.Games[app]);
+            var ids = Data.Mods.Values.Where(m => Format.Valid(m.Local.Id) && (app=="" || m.Local.App==app) && !Data.Hidden.Contains(m.Local.App) && (!automatic||Data.CheckOnStart||m.Source=="managed")).Select(m=>m.Local.Id).ToArray();
             var items = Signed?await session!.Info(ids):await Steam.Details(ids);
             lib.UpdateInfo(ids,items);
             if (app == "") Data.LastCheck = Format.Now;
@@ -180,7 +204,7 @@ internal partial class HarborForm : Form
         switch (action)
         {
             case "init":
-                State();schedule.Start();_=Automatic(true);return false;
+                State();if(!initialized){initialized=true;schedule.Start();_=Automatic(true);}return false;
             case "check":
                 await Check(id); return Data.Mods.Values.Count(m => (id=="" || m.Local.App==id) && !Data.Hidden.Contains(m.Local.App) && m.Update);
             case "startup": Data.CheckOnStart = req.GetProperty("value").GetBoolean(); Save(); break;
@@ -207,7 +231,7 @@ internal partial class HarborForm : Form
                 if (Data.Games.TryGetValue(key,out var existing)){Data.Hidden.Remove(key);Save();return existing.Id;}
                 var name = Get("name").Trim();
                 Game game = name.Length == 0 ? (Data.Offline?new Game(key,"Steam #"+key):await Steam.Lookup(key)) : new Game(key,name[..Math.Min(120,name.Length)]);
-                Data.Games.TryAdd(key,game); Save(); return key;
+                Data.Games.TryAdd(key,game); lib.Scan(Data.Games[key]);Save(); return key;
             }
             case "pick": case "reset":
             {
@@ -216,8 +240,9 @@ internal partial class HarborForm : Form
                 if (path==null) return false;
                 if (path!="") path=Installer.ValidateRoot(path,lib.Home);
                 Data.Games[id] = g with {Folder=path};
-                Save(); return true;
+                lib.Scan(Data.Games[id]);Save(); return true;
             }
+            case "scanAll":var total=lib.ScanAll();Save();return total;
             case "scan":
                 var count = lib.Scan(Data.Games[id]); Save(); return count;
             case "gameFolder":
@@ -269,7 +294,7 @@ internal partial class HarborForm : Form
             }
             case "export":
             {
-                var mods = Data.Mods.Values.Where(m=>!Data.Hidden.Contains(m.Local.App) && (id=="" || m.Local.App==id)).ToArray();
+                var mods = Data.Mods.Values.Where(m=>Format.Valid(m.Local.Id) && !Data.Hidden.Contains(m.Local.App) && (id=="" || m.Local.App==id)).ToArray();
                 if (mods.Length==0) throw new IOException("لا توجد روابط للتصدير.");
                 using var save = new SaveFileDialog {FileName="Workshop"+(id!=""?"-"+id:"")+".txt", Filter="Text (*.txt)|*.txt"};
                 if (save.ShowDialog(this)!=DialogResult.OK) return false;

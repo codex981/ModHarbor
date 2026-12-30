@@ -17,10 +17,10 @@ internal static class Format
 }
 
 internal record Game(string Id, string Name, string Folder = "", bool Detected = false);
-internal record Item(string Id, string App, string Title, long Time = 0, string Manifest = "", long Size = 0, string Image = "");
+internal record Item(string Id, string App, string Title, long Time = 0, string Manifest = "", long Size = 0, string Image = "", string Version = "");
 internal record Install(Item Local, string Path, string Source, long Added, Item? Online = null, long Checked = 0, bool Unavailable = false)
 {
-    public bool Missing => !Directory.Exists(Path);
+    public bool Missing => !Directory.Exists(Path) && !File.Exists(Path);
     public bool Update => !Unavailable && Online != null && Local.Time > 0 &&
         (Online.Time > Local.Time || (Online.Time == Local.Time && Online.Manifest.Length > 0 &&
         Local.Manifest.Length > 0 && Local.Manifest != Online.Manifest));
@@ -38,15 +38,19 @@ internal class Catalog
     public bool Offline {get;set;}
     public bool AutoMods {get;set;}
     public bool AutoApp {get;set;}
+    public string Language {get;set;}="ar";
+    public SubscriptionSnapshot? Cloud {get;set;}
+    public List<SavedList> Lists {get;set;}=[];
     public long LastCheck { get; set; }
     public bool CheckOnStart { get; set; }
 }
 
-internal class Library
+internal partial class Library
 {
     internal readonly string Home;
     internal readonly Catalog Data;
     internal readonly Dictionary<string,Install> Subscriptions=[];
+    internal readonly Dictionary<string,HashSet<string>> AutoFolders=[];
     internal readonly Dictionary<string, string> Covers = [];
     internal string Root(Game game) => game.Folder != "" ? game.Folder : Path.Combine(Home, "Mods", Format.Id(game.Id));
 
@@ -121,7 +125,7 @@ internal class Library
     internal static string? SteamRoot => Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as string;
     internal void Detect(string? steam)
     {
-        Subscriptions.Clear();
+        Subscriptions.Clear();AutoFolders.Clear();
         if (string.IsNullOrEmpty(steam) || !Directory.Exists(steam)) return;
         var libraries = new HashSet<string>(StringComparer.OrdinalIgnoreCase){Path.GetFullPath(steam)};
         var config = Path.Combine(steam, "steamapps", "libraryfolders.vdf");
@@ -144,6 +148,7 @@ internal class Library
                     var title = Field(s, "name");
                     if (!Format.Valid(id) || id == "228980" || title == "") continue;
                     Data.Games[id] = new(id, title, Data.Games.GetValueOrDefault(id)?.Folder ?? "", true);
+                    DetectModFolders(apps,Field(s,"installdir"),id);
                     var art = Path.Combine(steam, "appcache", "librarycache", id);
                     if (Directory.Exists(art))
                     {
@@ -169,20 +174,6 @@ internal class Library
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }
-    }
-    internal int Scan(Game g)
-    {
-        var root = Root(g);
-        var count = 0;
-        if (!Directory.Exists(root)) return count;
-        foreach (var folder in Directory.GetDirectories(root))
-        {
-            var id = Path.GetFileName(folder);
-            if (!Format.Valid(id) || Data.Mods.ContainsKey(id) || (File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0) continue;
-            Data.Mods[id] = new(new(id, g.Id, LocalTitle(folder,"Workshop #" + id)), folder, "manual", Format.Now);
-            count++;
-        }
-        return count;
     }
     internal bool CanAuto(Install m) => Data.AutoMods && !Data.Offline && m.Update && !m.Missing &&
         m.Source=="managed" && !Data.Hidden.Contains(m.Local.App) && !Data.Pinned.Contains(m.Local.Id) &&
@@ -214,7 +205,7 @@ internal static class Installer
         if (!Path.IsPathFullyQualified(folder) || folder.StartsWith(@"\") || Format.Same(folder, Path.GetPathRoot(folder)!))
             throw new IOException("اختر مجلدًا محليًا مخصصًا للمودات.");
         folder = Path.GetFullPath(folder);
-        if (Format.Inside(folder, Path.Combine(home, "SteamCMD")) || Format.Inside(folder, Path.Combine(home, "Browser")) || Format.Inside(folder, Path.Combine(home, "Transfer")) ||
+        if (Format.Inside(folder, Path.Combine(home, "SteamCMD")) || Format.Inside(folder, Path.Combine(home, "Browser")) || Format.Inside(folder, Path.Combine(home, "Transfer")) || Format.Inside(folder, Path.Combine(home,"Updates")) || Format.Same(folder,home) ||
             Regex.IsMatch(folder, @"[\\/]steamapps[\\/]workshop([\\/]|$)", RegexOptions.IgnoreCase))
             throw new IOException("لا يمكن الكتابة في مكتبة Steam أو ملفات التشغيل. اختر مجلد مودات مستقلًا.");
         NoLink(folder);

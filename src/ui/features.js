@@ -49,7 +49,7 @@ function account(){
     <p>لا تشارك الرمز مع أي شخص. لن يطلب ModHarbor كلمة مرورك، وتنتهي الجلسة عند إغلاق البرنامج.</p>`,btn('close','متابعة كضيف','arrow-left'));
   loginPending=true;
   call('signIn').then(()=>{
-    if(loginPending){loginPending=false;popup.close();toast('تم تسجيل الدخول إلى Steam');}
+    if(loginPending){loginPending=false;popup.close();subTab='account';go('subs');toast('تم تسجيل الدخول إلى Steam');}
   }).catch(e=>{if(loginPending&&popup.open){if($('#qr'))$('#qr').hidden=true;error(e);}loginPending=false;});
 }
 function browsePage(){
@@ -63,7 +63,7 @@ function browsePage(){
   if(db.offline)return title+empty('hard-drive','الوضع المحلي مفعّل','تصفّح ملفات Steam المثبّتة أو أوقف الوضع المحلي للبحث في الورشة.',btn('subs','اشتراكاتي المحلية','package','secondary'));
   if(!games.length)return title+empty('gamepad-2','أضف لعبة للبدء','ابحث عن لعبتك بالاسم أو الرقم.',btn('add','إضافة لعبة','plus','primary'));
   if(!r)return title+controls+(o.busy?empty('loader-circle','جارٍ تحميل المودات…',''):empty('gamepad-2','اختر لعبة لتصفّح موداتها','يمكنك عرض المودات حسب رواجها أو البحث بالاسم.'));
-  const found=r.items.map(i=>`<article class="shopCard">
+  const found=r.items.map(i=>`<article class="shopCard">${box("shop",i.id)}
      <div class="cover">${icon('package')}${i.image?`<img src="${html(i.image)}" loading="lazy" referrerpolicy="no-referrer" alt="">`:''}
        ${db.mods[i.id]?badge('في المكتبة','good','check'):''}</div>
      <div class="col"><h3 dir="auto" class="clip" title="${html(i.title)}">${html(i.title)}</h3>
@@ -71,7 +71,7 @@ function browsePage(){
       <div class="flex">${btn('shopPreview','معاينة','download','compact secondary grow',i.id)}${btn('workshop','','external-link','',i.id,'صفحة المود')}</div></div></article>`).join('');
   return title+controls+`<div class="between section"><h3>${r.total.toLocaleString('en-US')} نتيجة</h3>
   <div class="flex">${o.page>1?btn('prevShop','','chevron-right','','','السابق'):''}<small>صفحة ${o.page}</small>${r.total>o.page*18?btn('nextShop','','chevron-left','','','التالي'):''}</div></div>
-  ${found?`<div class="games">${found}</div>`:empty('search','لا توجد نتائج لهذه اللعبة','غيّر كلمات البحث أو اختر لعبة أخرى.')}`;
+  <div id="selection">${selectionTools()}</div>${found?`<div class="games">${found}</div>`:empty('search','لا توجد نتائج لهذه اللعبة','غيّر كلمات البحث أو اختر لعبة أخرى.')}`;
 }
 async function loadShop(page=1){
   const id=$('#browseApp')?.value||'';
@@ -83,19 +83,6 @@ async function loadShop(page=1){
   }finally{
     o.busy=false;if(current==='shop'&&o===browsing){render();$('main').scrollTop=0;}
   }
-}
-function subscriptions(){
-  return header(btn('refreshLocal','فحص الجهاز','refresh-cw','compact')+(!db.offline?btn('onlineSubscriptions','اشتراكات الحساب','external-link','compact',app):''))+
-   `<p>المودات التي نزّلها Steam على هذا الجهاز. يمكنك نسخها إلى مجلد اللعبة دون اتصال. الاشتراكات غير المنزّلة تظهر في حساب Steam فقط.</p>
-    <div class="toolbar"><label class="inset grow">${icon('search')}<input type="search" id="query" value="${html(query)}" placeholder="اسم المود أو رقمه"></label>${gameSelect()}</div>
-    <div class="col list" id="rows">${localRows()}</div>`;
-}
-function localRows(){
-  return state.subscriptions.filter(m=>!db.hidden.includes(m.local.app)&&filter(m.local)).map(m=>{
-    const i=m.local,cached=db.mods[i.id]?.local||i;
-    return `<div class="row flex">${thumb(cached)}<div class="grow"><h3 dir="auto" class="clip">${html(cached.title)}</h3><small class="clip"><bdi>${html(nameOf(i.app))}</bdi> · ${date(i.time)} · <bdi>${size(i.size)}</bdi></small></div>
-      ${btn('localFolder','','folder-open','',i.id,'فتح مجلد Steam')}${btn('copyAsk','نسخ إلى اللعبة','copy','compact secondary',i.id)}</div>`;
-  }).join('')||empty('inbox','لا توجد عناصر محلية مطابقة','نزّل الاشتراكات في Steam أولًا ثم افحص الجهاز مجددًا.');
 }
 function showVersions(){
   const {id,page,remote,backups,item,loading,issue}=versionInfo;
@@ -147,7 +134,7 @@ async function featureAction(action,id){
     case 'prevShop':await loadShop(browsing.page-1);break;
     case 'nextShop':await loadShop(browsing.page+1);break;
     case 'shopPreview':await preview(id);break;
-    case 'subs':go('subs',id);break;
+    case 'subs':subTab='device';go('subs',id);break;
     case 'refreshLocal':toast('عناصر Steam على الجهاز · '+await call('refreshLocal'));break;
     case 'copyAsk':{
       const i=state.subscriptions.find(m=>m.local.id===id).local;
@@ -168,6 +155,6 @@ async function featureAction(action,id){
         ${pathBox(root(item.app)+'\\'+item.id)}<small>${state.signed?'حساب Steam':'تنزيل كضيف'}</small>`,btn('older','تأكيد التنزيل','download','primary',item.id));break;
     }
     case 'older':await call(action,{id,manifest:chosenOld.manifest});go('queue');break;
-    default:await call(action,{id});
+    default:await listsAction(action,id);
   }
 }

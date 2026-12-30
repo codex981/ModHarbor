@@ -20,7 +20,7 @@ internal partial class HarborForm
     }
     void Disconnect()
     {
-        connecting?.Cancel();
+        sync?.Cancel();connecting?.Cancel();
         session?.Dispose(); session=null;
     }
     async Task<Workshop> Connect(bool signIn=false)
@@ -108,6 +108,13 @@ internal partial class HarborForm
         uint Page()=>uint.TryParse(Read("page"),out var pg)&&pg is >0 and <=1000?pg:1;
         switch(action)
         {
+            case "resetData":ConfirmReset(Read("confirmation"));break;
+            case "language":
+                if(!Texts.Languages.ContainsKey(id))return false;
+                Data.Language=id;lib.Save();
+                BeginInvoke(()=>View.CoreWebView2.Reload());return true;
+            case "sync":case "saveList":case "deleteList":case "downloadList":
+                return await ListAction(req,action,id);
             case "hide":
                 if(!Data.Games.ContainsKey(id))return false;
                 if(Flag())Data.Hidden.Add(id);else Data.Hidden.Remove(id);
@@ -123,7 +130,7 @@ internal partial class HarborForm
                 Data.Offline=Flag();
                 if(Data.Offline){Disconnect();paused=Data.Queue.Count>0;}
                 Save();break;
-            case "signIn":await Connect(true);return Signed;
+            case "signIn":await Connect(true);if(Signed)_=RefreshAccount();return Signed;
             case "abortLogin":connecting?.Cancel();break;
             case "signOut":
                 if(running)throw new IOException("أوقف التنزيل أولًا.");
@@ -145,19 +152,21 @@ internal partial class HarborForm
             {
                 var g=suggestions[id];
                 Data.Games.TryAdd(id,g);
-                Data.Hidden.Remove(id);Save();return id;
+                Data.Hidden.Remove(id);lib.Scan(Data.Games[id]);Save();return id;
             }
             case "workshopBrowse":
             {
                 var cm=await Connect();
-                return await cm.Browse(Data.Games[id].Id,Read("text"),Page(),Read("sort"));
+                var result=await cm.Browse(Data.Games[id].Id,Read("text"),Page(),Read("sort"));
+                foreach(var i in result.Items)choices[i.Id]=i;
+                return result;
             }
             case "onlineSubscriptions":
                 RequireOnline();
                 Open("https://steamcommunity.com/my/myworkshopfiles/?browsefilter=mysubscriptions"+(id==""?"":"&appid="+Format.Id(id)));
                 break;
             case "refreshLocal":
-                lib.Detect(Library.SteamRoot);Save();return lib.Subscriptions.Count;
+                lib.Detect(Library.SteamRoot);lib.ScanAll();Save();return lib.Subscriptions.Count;
             case "localFolder":Folder(lib.Subscriptions[id].Path);break;
             case "copyLocal":
             {

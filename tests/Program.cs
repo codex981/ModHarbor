@@ -93,6 +93,7 @@ internal static class Tests
         try {await Releases.Verify(txt,"sha256:0"); throw new Exception("digest mismatch missed");} catch(IOException){Is(true,"reject mismatched digest");}
         Is(Throws(()=>Workshop.SafeFile(dest,"../file")) && Throws(()=>Workshop.SafeFile(dest,@"abc\..\def")) &&
            Throws(()=>Workshop.SafeFile(dest,@"data.txt:secret")) && Throws(()=>Workshop.SafeFile(dest,"NUL.txt")), "reject unsafe files");
+        await NewFeatures(sample);
         if (args.Contains("workshop"))
         {
             using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(3));
@@ -140,6 +141,79 @@ internal static class Tests
         }
         Console.WriteLine("Tests passed: "+n);
     }
+    static async Task NewFeatures(string sample)
+    {
+        var home=Path.Combine(sample,"new-profile");
+        var lib=new Library(home);
+        var root=Path.Combine(sample,"custom");
+        var game=new Game("777","Test",root);
+        lib.Data.Games[game.Id]=game;
+        var mod=Directory.CreateDirectory(Path.Combine(root,"Summer Forest","About")).FullName;
+        File.WriteAllText(Path.Combine(mod,"About.xml"),"<ModMetaData><name>Summer forest</name></ModMetaData>");
+        File.WriteAllText(Path.Combine(mod,"PublishedFileId.txt"),"788556622");
+        var ext=Directory.CreateDirectory(Path.Combine(root,"AnotherMod")).FullName;
+        File.WriteAllText(Path.Combine(ext,"manifest.json"),"""{"Name":"Calendar","Version":"1.4.9","id":"not-a-workshop-id"}""");
+        File.WriteAllText(Path.Combine(root,"FastUI.pak"),"package");
+        File.WriteAllText(Path.Combine(root,"ReadMe.txt"),"ignored");
+        var bkp=Directory.CreateDirectory(Path.Combine(root,".modharbor-backups")).FullName;
+        File.WriteAllText(Path.Combine(bkp,"old.pak"),"saved");
+        Is(lib.ScanAll()==3&&lib.ScanAll()==0,"automatic external scan, packages, no duplicates");
+        Is(lib.Data.Mods["788556622"].Local.Title=="Summer forest","folder with Workshop metadata recognized");
+        var calendar=lib.Data.Mods.Values.Single(m=>m.Local.Title=="Calendar");
+        Is(!Format.Valid(calendar.Local.Id)&&calendar.Local.Version=="1.4.9"&&!calendar.Update,"local version without invented Workshop ID");
+        Is(!lib.Data.Mods.Values.Single(m=>m.Local.Title=="FastUI").Missing,"single-file mod detected");
+        var samplePage=new SteamKit2.Internal.CPublishedFile_GetUserFiles_Response {total=1};
+        samplePage.publishedfiledetails.Add(new SteamKit2.Internal.PublishedFileDetails {publishedfileid=789,consumer_appid=777,title="Not installed",result=1});
+        var parsed=Workshop.MapSubscriptions(samplePage);
+        Is(parsed.Items[0].Id=="789"&&!lib.Data.Mods.ContainsKey("789"),"account includes uninstalled subscriptions");
+        var snap=await Workshop.Collect("Test", (p,_)=>{
+            int start=((int)p-1)*50;
+            return Task.FromResult(new SubscriptionPage(121,Enumerable.Range(start,Math.Min(50,121-start)).Select(n=>new Item((10000+n).ToString(),"777","Sub "+n)).ToArray(),new(){["777"]="Test"}));
+        },null,default);
+        Is(snap.Items.Length==121 && snap.Items.Last().Id=="10120","all subscription pages loaded");
+        try {await Workshop.Collect("Test",(_,_)=>Task.FromResult(parsed with {Total=2}),null,default);throw new Exception("truncated pages");}
+        catch(IOException){Is(true,"reject missing or repeated subscription pages");}
+        lib.Data.Cloud=snap;lib.Data.Lists.Add(new("one","Saved",Format.Now,snap.Items[..4]));
+        lib.Data.Offline=true;lib.Data.Language="tr";lib.Save();lib.Save();
+        var read=new Library(home);
+        Is(read.Data.Cloud?.Items.Length==121&&read.Data.Lists[0].Items.Length==4&&read.Data.Language=="tr","offline subscriptions, named list and locale survive restart");
+        string Keep(string dir)
+        {
+            var file=Path.Combine(Directory.CreateDirectory(Path.Combine(home,dir)).FullName,"content.dat");
+            File.WriteAllText(file,"Keep");return file;
+        }
+        string normal=Keep("Mods/777/43"), cached=Keep("SteamCMD/steamapps/workshop/content/777/101");
+        string old=Keep("Mods/777/.modharbor-backups/snapshot"),unknown=Keep("my-personal-stuff");
+        string browser=Keep("Browser/Cache"),config=Keep("SteamCMD/config"),updates=Keep("Updates/ModHarbor-v1");
+        string nested=Keep("Updates/CustomMods");
+        lib.Data.Games["111"]=new("111","Nested",Path.GetDirectoryName(nested)!);
+        string running=Keep("Updates/ModHarbor-v2");
+        File.WriteAllText(Path.Combine(home,"library.json.invalid-17400"),"expired");
+        lib.ResetData(running);
+        Is(!File.Exists(browser)&&!File.Exists(config)&&!File.Exists(updates)&&Directory.GetFiles(home,"library.json*").Length==0,"reset clears profiles, queue, backup database and caches");
+        Is(new[]{normal,cached,old,unknown,running,nested}.All(p=>File.ReadAllText(p)=="Keep")&&File.Exists(Path.Combine(bkp,"old.pak"))&&File.Exists(Path.Combine(root,"FastUI.pak")),"reset preserves installed mods, original files, backups and executable");
+        var fresh=new Library(home);
+        Is(fresh.Data.Mods.Count==0&&fresh.Data.Games.Count==0&&fresh.Data.Cloud==null&&fresh.Data.Language=="ar"&&!fresh.Data.Offline,"fresh profile starts independently");
+        if(File.Exists("src/ui/languages.json"))
+        {
+            foreach(var code in Texts.Languages.Keys.Where(k=>k!="ar"))
+            {
+                if(Texts.Translate("حفظ القائمة",code)=="حفظ القائمة")throw new Exception("missing "+code);
+                if(!Texts.Translate("اكتب RESET للتأكيد",code).Contains("RESET"))throw new Exception("confirmation lost "+code);
+            }
+            using var pack=JsonDocument.Parse(File.ReadAllText("src/ui/languages.json"));
+            var keys=pack.RootElement.GetProperty("en").EnumerateObject().Select(p=>p.Name).ToHashSet();
+            foreach(var code in Texts.Languages.Keys.Where(k=>k!="ar"))
+            {
+                var strings=pack.RootElement.GetProperty(code);
+                foreach(var key in keys)
+                    if(string.IsNullOrWhiteSpace(strings.GetProperty(key).GetString()))throw new Exception("missing "+key+" in "+code);
+            }
+            Is(keys.Count>=400,"all language packs contain the full phrase set");
+            Is(true,"translations embedded for all languages");
+        }
+    }
+
     static int Ui(string dir,string[] args)
     {
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
@@ -154,6 +228,13 @@ internal static class Tests
             var copy=new Install(new("7650001","4050000","Local sample",123,"101"),local,"steam",Format.Now);
             lib.Subscriptions["7650001"]=copy;
             lib.Data.Mods["7650001"]=copy;
+        }
+        if(args.Contains("lists"))
+        {
+            lib.Data.Cloud=new("Test",Format.Now,[new("2009463077","294100","Harmony"),new("818773962","294100","HugsLib"),new("1234","444","Test mod")],new(){["294100"]="RimWorld",["444"]="Sample"});
+            lib.Data.Games["294100"]=new("294100","RimWorld");
+            lib.Data.Games["444"]=new("444","Sample");
+            lib.Data.Offline=true;
         }
         using var form=new HarborForm(lib);
         form.StartPosition=FormStartPosition.Manual;
@@ -180,6 +261,56 @@ internal static class Tests
                 await Task.Delay(600);
                 Is(await view.ExecuteScriptAsync("document.querySelector('dialog').innerText.includes('Lucide Icons')")=="true","third-party licenses available");
                 await view.ExecuteScriptAsync("document.querySelector('dialog').close()");
+                if(args.Contains("lists"))
+                {
+                    async Task Js(string code)=>await view.ExecuteScriptAsync(code);
+                    async Task Until(string expr,string name,int seconds=20)
+                    {
+                        for(int t=0;t<seconds*5;t++){
+                            if(await view.ExecuteScriptAsync("!!("+expr+")")=="true"){Is(true,name);return;}
+                            await Task.Delay(200);
+                        }
+                        throw new Exception(name);
+                    }
+                    await Js("go('subs','294100')");
+                    await Until("document.querySelectorAll('[data-pick]').length===2","filter cached uninstalled mods offline");
+                    await Js("document.querySelector('[data-act=toggleAll]').click();document.querySelector('[data-act=listName]').click();document.querySelector('#listTitle').value='Weekend';document.querySelector('[data-act=saveList]').click()");
+                    await Until("db.lists.length===1&&db.lists[0].items.length===2&&subTab==='lists'","select and save multiple mods");
+                    await Shot("lists");
+                    var again=new Library(lib.Home);
+                    Is(again.Data.Lists[0].Name=="Weekend"&&again.Data.Offline,"saved list reopens offline");
+                    await Js("go('settings');document.querySelector('[data-act=resetAsk]').click();document.querySelector('#resetWord').value='NO';document.querySelector('#resetWord').dispatchEvent(new Event('input',{bubbles:true}))");
+                    await Until("document.querySelector('[data-act=resetData]').disabled","reset requires explicit text");
+                    await Js("popup.close();go('settings');document.querySelector('[data-pref=offline]').click()");
+                    await Until("!db.offline","online mode for batch preview");
+                    await Js("call('pause')");
+                    await Until("state.paused","pause before enqueue");
+                    await Js("go('subs');document.querySelector('[data-act=toggleAll]').click();document.querySelector('[data-act=batchAsk]').click();document.querySelector('[data-act=downloadList]').click()");
+                    await Until("db.queue.length===2&&current==='queue'","real metadata for batch queue");
+                    if(args.Contains("download"))
+                    {
+                        await Js("call('pause')");
+                        await Until("!state.running && db.queue.length===0","batch processing finished",220);
+                        Is(lib.Data.Mods.Count==2 && lib.Data.Mods.Values.All(m=>m.Source=="managed" && !m.Missing),"two real batch downloads installed");
+                    }
+                    foreach(var lang in (args.Contains("languages")?Texts.Languages.Keys.Where(l=>l!="ar").Append("ar"):new[]{"en","tr","ru","zh","ar"})){
+                        await Js("go('settings');call('language',{id:'"+lang+"'})");
+                        await Until("document.documentElement.lang==='"+lang+"'&&document.querySelector('.hero')","switch language "+lang);
+                        if(lang=="en"||lang=="ru")await Shot(lang);
+                    }
+                    await Js("go('settings');document.querySelector('[data-act=resetAsk]').click();document.querySelector('#resetWord').value='RESET';document.querySelector('#resetWord').dispatchEvent(new Event('input',{bubbles:true}))");
+                    await Until("!document.querySelector('[data-act=resetData]').disabled","valid reset confirmation");
+                    await Shot("reset");
+                    if(args.Contains("reset"))
+                    {
+                        if(!Path.GetFileName(lib.Home).StartsWith("Ui-",StringComparison.Ordinal))throw new Exception("unsafe test profile");
+                        result=0;
+                        await Js("document.querySelector('[data-act=resetData]').click()");
+                        for(int count=0;count<40&&!form.ResetRequested;count++)await Task.Delay(100);
+                        return;
+                    }
+                    await Js("popup.close()");
+                }
                 if (args.Contains("features"))
                 {
                     async Task Js(string code)=>await view.ExecuteScriptAsync(code);
@@ -199,7 +330,7 @@ internal static class Tests
                     await Until("!db.hidden.includes('4050000')&&document.querySelector('.game[data-id=\"4050000\"]')","show a hidden game");
                     await Js("go('settings');document.querySelector('[data-pref=offline]').click()");
                     await Until("db.offline&&current==='home'","local-only mode");
-                    await Js("go('subs','4050000');document.querySelector('[data-act=copyAsk]').click();document.querySelector('[data-act=copyLocal]').click()");
+                    await Js("subTab='device';go('subs','4050000');document.querySelector('[data-act=copyAsk]').click();document.querySelector('[data-act=copyLocal]').click()");
                     await Until("db.mods['7650001'].source==='managed'&&db.pinned.includes('7650001')","local copy without Steam connection");
                     Is(File.ReadAllText(Path.Combine(lib.Data.Mods["7650001"].Path,"README.txt"))=="offline","local copy integrity");
                     await Js("go('settings');document.querySelector('[data-pref=offline]').click()");
@@ -285,6 +416,16 @@ internal static class Tests
             finally {form.Close();}
         };
         Application.Run(form);
+        if(args.Contains("reset"))
+        {
+            Is(form.ResetRequested,"explicit reset via desktop controls");
+            form.Dispose();
+            var keep=lib.Data.Mods.Values.Select(m=>m.Path).ToArray();
+            HarborForm.CleanAfterExit(lib,null);
+            Is(!Directory.Exists(Path.Combine(lib.Home,"Browser"))&&Directory.GetFiles(lib.Home,"library.json*").Length==0,"WebView profile and all saved library data removed");
+            Is(keep.All(m=>Directory.Exists(m)&&Directory.EnumerateFileSystemEntries(m).Any()),"installed mods still exist after closing and reset");
+            Is(new Library(lib.Home).Data.Lists.Count==0,"new profile has no saved lists");
+        }
         return result;
     }
 }
