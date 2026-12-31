@@ -1,6 +1,6 @@
 # ModHarbor
 
-[Download for Windows x64](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe) · [ZIP and SHA-256](https://github.com/codex981/ModHarbor/releases/tag/v2.0.0) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
+[Download for Windows x64](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe) · [ZIP and SHA-256](https://github.com/codex981/ModHarbor/releases/tag/v2.0.1) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
 
 [English](LANGUAGES.md#en) · [العربية](LANGUAGES.md#ar) · [Русский](LANGUAGES.md#ru) · [Türkçe](LANGUAGES.md#tr) · [Deutsch](LANGUAGES.md#de) · [Français](LANGUAGES.md#fr) · [Español](LANGUAGES.md#es) · [Português](LANGUAGES.md#pt) · [Italiano](LANGUAGES.md#it) · [简体中文](LANGUAGES.md#zh) · [日本語](LANGUAGES.md#ja) · [한국어](LANGUAGES.md#ko) · [हिन्दी](LANGUAGES.md#hi) · [Bahasa Indonesia](LANGUAGES.md#id) · [Tiếng Việt](LANGUAGES.md#vi) · [Polski](LANGUAGES.md#pl) · [Nederlands](LANGUAGES.md#nl) · [Українська](LANGUAGES.md#uk) · [فارسی](LANGUAGES.md#fa) · [ไทย](LANGUAGES.md#th) · [বাংলা](LANGUAGES.md#bn) · [עברית](LANGUAGES.md#he) · [اردو](LANGUAGES.md#ur) · [Svenska](LANGUAGES.md#sv) · [Čeština](LANGUAGES.md#cs) · [Română](LANGUAGES.md#ro) · [Ελληνικά](LANGUAGES.md#el) · [Magyar](LANGUAGES.md#hu) · [Dansk](LANGUAGES.md#da) · [Suomi](LANGUAGES.md#fi) · [Norsk](LANGUAGES.md#no) · [Bahasa Melayu](LANGUAGES.md#ms)
 
@@ -20,7 +20,7 @@ ModHarbor is a Windows mod manager written in Rust. Browse Steam Workshop, inspe
 
 ## العربية
 
-[تنزيل النسخة المستقرة](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe) · [دليل الإصدار](release/v2.0.0.md)
+[تنزيل النسخة المستقرة](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe) · [دليل الإصدار](release/v2.0.1.md)
 
 يدير ModHarbor مكتبة مودات لكل لعبة. يمكنك تصفح Steam Workshop ومراجعة متطلبات المودات وتنزيل مجموعة منها وحفظ قوائمك للاستخدام دون اتصال. يبدأ بلغة Windows ويمكنك تغييرها من الإعدادات.
 

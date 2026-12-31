@@ -311,7 +311,7 @@ fn launch(smoke: bool, test_lang: &str) -> Result<()> {
         smoke,
     });
     let window = WindowBuilder::new()
-        .with_title("ModHarbor · Rust Preview")
+        .with_title(format!("ModHarbor · {VERSION}"))
         .with_visible(!smoke)
         .with_inner_size(tao::dpi::LogicalSize::new(1216., 800.))
         .with_min_inner_size(tao::dpi::LogicalSize::new(810., 580.))

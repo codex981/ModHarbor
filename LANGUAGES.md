@@ -10,7 +10,7 @@ Choose a game, paste a Workshop link or ID, then confirm the destination. Open t
 
 Show a reminder when a game has no local mod folder and Steam Workshop does not manage its mods.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="ar"></a>
 
@@ -22,7 +22,7 @@ Show a reminder when a game has no local mod folder and Steam Workshop does not 
 
 يظهر عند غياب مجلد محلي للمودات إذا لم يتولَّ Steam Workshop إدارتها.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="ru"></a>
 
@@ -34,7 +34,7 @@ Show a reminder when a game has no local mod folder and Steam Workshop does not 
 
 Напоминать, если нет папки модов и игра не использует Steam Workshop.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="tr"></a>
 
@@ -46,7 +46,7 @@ Oyunu seçin, Workshop bağlantısını veya kimliğini yapıştırıp klasörü
 
 Mod klasörü yoksa ve oyun Steam Workshop kullanmıyorsa hatırlat.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="de"></a>
 
@@ -58,7 +58,7 @@ Spiel wählen, Workshop-Link oder ID einfügen und Ziel bestätigen. Installiert
 
 Erinnern, wenn der Mod-Ordner fehlt und das Spiel Steam Workshop nicht nutzt.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="fr"></a>
 
@@ -70,7 +70,7 @@ Choisissez un jeu, collez un lien ou identifiant Workshop et confirmez le dossie
 
 Afficher un rappel si le dossier manque et que Steam Workshop ne gère pas les mods.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="es"></a>
 
@@ -82,7 +82,7 @@ Elige un juego, pega el enlace o ID de Workshop y confirma la carpeta. Revisa lo
 
 Avisar si falta la carpeta y Steam Workshop no gestiona los mods.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="pt"></a>
 
@@ -94,7 +94,7 @@ Escolha um jogo, cole o link ou ID do Workshop e confirme a pasta. Consulte os m
 
 Avisar se não houver pasta local e o Steam Workshop não gerir os mods.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="it"></a>
 
@@ -106,7 +106,7 @@ Scegli un gioco, incolla il link o l’ID di Workshop e conferma la cartella. Co
 
 Avvisa se manca la cartella e Steam Workshop non gestisce le mod.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="zh"></a>
 
@@ -118,7 +118,7 @@ Avvisa se manca la cartella e Steam Workshop non gestisce le mod.
 
 游戏未使用 Steam 创意工坊且缺少本地模组文件夹时提醒我。
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="ja"></a>
 
@@ -130,7 +130,7 @@ Avvisa se manca la cartella e Steam Workshop non gestisce le mod.
 
 Steam ワークショップを使用せず、MOD フォルダーがない場合に通知します。
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="ko"></a>
 
@@ -142,7 +142,7 @@ Steam ワークショップを使用せず、MOD フォルダーがない場合�
 
 Steam 창작마당을 사용하지 않고 모드 폴더가 없을 때 알립니다.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="hi"></a>
 
@@ -154,7 +154,7 @@ Steam 창작마당을 사용하지 않고 모드 폴더가 없을 때 알립니�
 
 अगर गेम Steam Workshop का उपयोग नहीं करता और मॉड फ़ोल्डर नहीं है, तो याद दिलाएँ।
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="id"></a>
 
@@ -166,7 +166,7 @@ Pilih gim, tempel tautan atau ID Workshop lalu konfirmasikan folder. Periksa mod
 
 Ingatkan bila folder mod tidak ada dan gim tidak menggunakan Steam Workshop.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="vi"></a>
 
@@ -178,7 +178,7 @@ Chọn trò chơi, dán liên kết hoặc mã Workshop rồi xác nhận thư m
 
 Nhắc khi thiếu thư mục mod và trò chơi không dùng Steam Workshop.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="pl"></a>
 
@@ -190,7 +190,7 @@ Wybierz grę, wklej link lub ID z Workshop i potwierdź folder. Sprawdź zainsta
 
 Przypomnij, jeśli brakuje folderu modów, a gra nie korzysta ze Steam Workshop.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="nl"></a>
 
@@ -202,7 +202,7 @@ Kies een game, plak een Workshop-link of ID en bevestig de map. Bekijk geïnstal
 
 Waarschuw als de modmap ontbreekt en de game geen Steam Workshop gebruikt.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="uk"></a>
 
@@ -214,7 +214,7 @@ Waarschuw als de modmap ontbreekt en de game geen Steam Workshop gebruikt.
 
 Нагадувати, якщо немає теки модів і гра не використовує Steam Workshop.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="fa"></a>
 
@@ -226,7 +226,7 @@ Waarschuw als de modmap ontbreekt en de game geen Steam Workshop gebruikt.
 
 اگر بازی از Steam Workshop استفاده نمی‌کند و پوشهٔ مادها وجود ندارد، یادآوری کن.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="th"></a>
 
@@ -238,7 +238,7 @@ Waarschuw als de modmap ontbreekt en de game geen Steam Workshop gebruikt.
 
 เตือนเมื่อไม่มีโฟลเดอร์ม็อดและเกมไม่ได้ใช้ Steam Workshop
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="bn"></a>
 
@@ -250,7 +250,7 @@ Waarschuw als de modmap ontbreekt en de game geen Steam Workshop gebruikt.
 
 গেম Steam Workshop ব্যবহার না করলে এবং মড ফোল্ডার না থাকলে মনে করিয়ে দিন।
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="he"></a>
 
@@ -262,7 +262,7 @@ Waarschuw als de modmap ontbreekt en de game geen Steam Workshop gebruikt.
 
 הצגת תזכורת אם אין תיקיית מודים והמשחק אינו משתמש ב־Steam Workshop.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="ur"></a>
 
@@ -274,7 +274,7 @@ Waarschuw als de modmap ontbreekt en de game geen Steam Workshop gebruikt.
 
 جب موڈ فولڈر موجود نہ ہو اور گیم Steam Workshop استعمال نہ کرتی ہو تو یاد دلائیں۔
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="sv"></a>
 
@@ -286,7 +286,7 @@ Välj spel, klistra in en Workshop-länk eller ett ID och bekräfta mappen. Kont
 
 Påminn om moddmappen saknas och spelet inte använder Steam Workshop.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="cs"></a>
 
@@ -298,7 +298,7 @@ Vyberte hru, vložte odkaz nebo ID z Workshopu a potvrďte složku. V knihovně 
 
 Upozornit, pokud složka chybí a hra nepoužívá Steam Workshop.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="ro"></a>
 
@@ -310,7 +310,7 @@ Alege jocul, lipește linkul sau ID-ul Workshop și confirmă dosarul. Verifică
 
 Avertizează dacă lipsește dosarul și jocul nu folosește Steam Workshop.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="el"></a>
 
@@ -322,7 +322,7 @@ Avertizează dacă lipsește dosarul și jocul nu folosește Steam Workshop.
 
 Ειδοποίηση όταν λείπει ο φάκελος και το παιχνίδι δεν χρησιμοποιεί το Steam Workshop.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="hu"></a>
 
@@ -334,7 +334,7 @@ Válassz játékot, illeszd be a Workshop hivatkozást vagy azonosítót, majd e
 
 Jelzés, ha hiányzik a modmappa, és a játék nem használja a Steam Workshopot.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="da"></a>
 
@@ -346,7 +346,7 @@ Vælg spil, indsæt et Workshop-link eller ID, og bekræft mappen. Se installere
 
 Påmind, når modmappen mangler, og spillet ikke bruger Steam Workshop.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="fi"></a>
 
@@ -358,7 +358,7 @@ Valitse peli, liitä Workshop-linkki tai tunnus ja vahvista kansio. Tarkista ase
 
 Muistuta, jos modikansio puuttuu eikä peli käytä Steam Workshopia.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="no"></a>
 
@@ -370,7 +370,7 @@ Velg spill, lim inn en Workshop-lenke eller ID og bekreft mappen. Sjekk installe
 
 Varsle når modmappen mangler og spillet ikke bruker Steam Workshop.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)
 
 <a id="ms"></a>
 
@@ -382,4 +382,4 @@ Pilih permainan, tampal pautan atau ID Workshop dan sahkan folder. Semak mod yan
 
 Ingatkan jika folder mod tiada dan permainan tidak menggunakan Steam Workshop.
 
-[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.0/ModHarbor-2.0.0-win-x64.exe)
+[Windows x64 · EXE](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe)

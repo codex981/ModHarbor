@@ -1,5 +1,10 @@
 # سجل ModHarbor
 
+## [2.0.1](release/v2.0.1.md) · Stable / مستقر
+
+- Show the release number in the window title. Skip empty folder labels for Steam-managed games in settings and folder details.
+- يظهر رقم النسخة في شريط العنوان. تُخفى عبارة المجلد غير المحدد في الإعدادات وتفاصيل ألعاب Workshop.
+
 ## [2.0.0](release/v2.0.0.md) · Stable / مستقر
 
 - Rust for Windows x64, 32 interface languages, separate notification controls, Workshop-aware reminders and corrected update comparisons.
