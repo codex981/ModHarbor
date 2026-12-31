@@ -49,9 +49,10 @@ fn folder(path: &Path) -> Result<()> {
     Command::new(exe).arg(path).spawn()?;
     Ok(())
 }
-fn open(url: &str) -> Result<()> {
+pub(crate) fn open(url: &str) -> Result<()> {
     ensure!(
-        url.starts_with("https://steamcommunity.com/")
+        external::site(url)
+            || url.starts_with("https://steamcommunity.com/")
             || url.starts_with("https://github.com/codex981/ModHarbor")
     );
     let code = unsafe {
@@ -408,6 +409,7 @@ pub async fn handle(app: &Arc<App>, q: &Value) -> Result<Value> {
     let (action, id, value) = (s(q, "action"), s(q, "id"), flag(q, "value"));
     ensure!(!app.lock().reset);
     match action {
+        a if a.starts_with("ext") => return external::handle(app, q).await,
         "init" => {
             let st = app.lock();
             app.send(st.snapshot());
@@ -988,6 +990,7 @@ fn local(app: &App, q: &Value) -> Result<Value> {
                     && !st.running
                     && !st.syncing
                     && st.scan.is_none()
+                    && app.external.try_lock().is_ok()
                     && st.arm.take().is_some_and(|t| t.elapsed().as_secs() >= 5),
                 "انتظر اكتمال التنزيل."
             );

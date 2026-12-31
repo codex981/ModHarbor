@@ -1,4 +1,10 @@
-# ModHarbor
+# ModHarbor · 2.1.0 alpha 1
+
+**External mods preview** · [Setup, sources and limitations](release/v2.1.0-alpha.1.md) · Build this branch with `.\release\Build-Rust.ps1 -SmokeTest`. The downloads below are for the stable version.
+
+**تجربة المودات الخارجية** · [التثبيت والمصادر والقيود](release/v2.1.0-alpha.1.md) · روابط التنزيل أدناه تخص النسخة المستقرة.
+
+## ModHarbor · Stable
 
 [Download for Windows x64](https://github.com/codex981/ModHarbor/releases/download/v2.0.1/ModHarbor-2.0.1-win-x64.exe) · [ZIP and SHA-256](https://github.com/codex981/ModHarbor/releases/tag/v2.0.1) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
 

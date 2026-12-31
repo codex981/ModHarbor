@@ -309,6 +309,7 @@ impl State {
         self.subscriptions.clear();
         self.workshops.clear();
         self.workshop_apps.clear();
+        self.game_roots.clear();
         self.covers.clear();
         let mut libs = vec![steam.to_owned()];
         let vdf = bounded(&steam.join("steamapps/libraryfolders.vdf"), 4194304).unwrap_or_default();
@@ -348,6 +349,7 @@ impl State {
                 if let Some(install) = data.get("installdir").filter(|s| safe_name(s)) {
                     let path = base.join("common").join(install);
                     if local_dir(&path) {
+                        self.game_roots.insert(id.clone(), path.clone());
                         // Wallpaper Engine uses Workshop before the first subscription creates content/.
                         if id == "431960" {
                             self.workshop_apps.insert(id.clone());

@@ -14,7 +14,18 @@
   "إظهار العناصر المستبعدة",
   "لم يتم تحديد مجلد المودات بعد",
   "التذكير بمجلد المودات",
-  "يظهر عند غياب مجلد محلي للمودات إذا لم يتولَّ Steam Workshop إدارتها."
+  "يظهر عند غياب مجلد محلي للمودات إذا لم يتولَّ Steam Workshop إدارتها.",
+  "مودات خارجية",
+  "ملف ZIP غير مدعوم أو غير آمن",
+  "الملف موجود مسبقًا",
+  "تثبيت",
+  "تراجع خلال هذه الجلسة",
+  "أثق بهذه الحزمة وأفهم أن المودات قد تشغّل تعليمات برمجية داخل اللعبة.",
+  "تحقق من الرابط والاتصال",
+  "استخدم ملف ZIP محليًا للمواقع الأخرى",
+  "تحقق من مجلد اللعبة وأداة تحميل المودات وبنية الحزمة",
+  "تغيّر الملف أو تعذّر الوصول إليه",
+  "أكمل العملية الحالية أولًا"
  ],
  "en": [
   "Background",
@@ -31,7 +42,18 @@
   "Restore hidden entries",
   "No mod folder selected yet",
   "Mod folder reminder",
-  "Show a reminder when a game has no local mod folder and Steam Workshop does not manage its mods."
+  "Show a reminder when a game has no local mod folder and Steam Workshop does not manage its mods.",
+  "External mods",
+  "Unsupported or unsafe ZIP",
+  "File already exists",
+  "Install",
+  "Undo this session",
+  "I trust this package. Mods can run code in the game.",
+  "Check the link and connection",
+  "Use a local ZIP for other sites",
+  "Check the game folder, loader and package layout",
+  "File changed or unavailable",
+  "Finish the current operation first"
  ],
  "ru": [
   "Фон",
@@ -48,7 +70,18 @@
   "Вернуть скрытые записи",
   "Папка модов ещё не выбрана",
   "Напоминание о папке модов",
-  "Напоминать, если нет папки модов и игра не использует Steam Workshop."
+  "Напоминать, если нет папки модов и игра не использует Steam Workshop.",
+  "Внешние моды",
+  "Небезопасный или неподдерживаемый ZIP",
+  "Файл уже существует",
+  "Установить",
+  "Отменить в этом сеансе",
+  "Я доверяю пакету. Моды могут выполнять код в игре.",
+  "Проверьте ссылку и соединение",
+  "Для других сайтов выберите локальный ZIP",
+  "Проверьте папку игры, загрузчик и структуру пакета",
+  "Файл изменён или недоступен",
+  "Сначала завершите текущую операцию"
  ],
  "tr": [
   "Arka plan",
@@ -65,7 +98,18 @@
   "Gizlenenleri geri getir",
   "Mod klasörü henüz seçilmedi",
   "Mod klasörü hatırlatıcısı",
-  "Mod klasörü yoksa ve oyun Steam Workshop kullanmıyorsa hatırlat."
+  "Mod klasörü yoksa ve oyun Steam Workshop kullanmıyorsa hatırlat.",
+  "Harici modlar",
+  "ZIP desteklenmiyor veya güvensiz",
+  "Dosya zaten var",
+  "Kur",
+  "Bu oturumda geri al",
+  "Pakete güveniyorum. Modlar oyunda kod çalıştırabilir.",
+  "Bağlantıyı ve interneti kontrol edin",
+  "Diğer siteler için yerel ZIP seçin",
+  "Oyun klasörünü, yükleyiciyi ve paketi kontrol edin",
+  "Dosya değişti veya kullanılamıyor",
+  "Önce mevcut işlemi bitirin"
  ],
  "de": [
   "Hintergrund",
@@ -82,7 +126,18 @@
   "Ausgeblendete wiederherstellen",
   "Noch kein Mod-Ordner ausgewählt",
   "Erinnerung an den Mod-Ordner",
-  "Erinnern, wenn der Mod-Ordner fehlt und das Spiel Steam Workshop nicht nutzt."
+  "Erinnern, wenn der Mod-Ordner fehlt und das Spiel Steam Workshop nicht nutzt.",
+  "Externe Mods",
+  "ZIP unsicher oder nicht unterstützt",
+  "Datei existiert bereits",
+  "Installieren",
+  "In dieser Sitzung rückgängig machen",
+  "Ich vertraue dem Paket. Mods können Code im Spiel ausführen.",
+  "Link und Verbindung prüfen",
+  "Für andere Seiten lokale ZIP wählen",
+  "Spielordner, Loader und Paketstruktur prüfen",
+  "Datei geändert oder nicht verfügbar",
+  "Aktuellen Vorgang zuerst abschließen"
  ],
  "fr": [
   "Arrière-plan",
@@ -99,7 +154,18 @@
   "Rétablir les éléments masqués",
   "Aucun dossier de mods sélectionné",
   "Rappel du dossier de mods",
-  "Afficher un rappel si le dossier manque et que Steam Workshop ne gère pas les mods."
+  "Afficher un rappel si le dossier manque et que Steam Workshop ne gère pas les mods.",
+  "Mods externes",
+  "ZIP dangereux ou non pris en charge",
+  "Le fichier existe déjà",
+  "Installer",
+  "Annuler pendant cette session",
+  "Je fais confiance au paquet. Les mods peuvent exécuter du code dans le jeu.",
+  "Vérifiez le lien et la connexion",
+  "Pour les autres sites, utilisez un ZIP local",
+  "Vérifiez le dossier du jeu, le chargeur et le contenu du paquet",
+  "Fichier modifié ou indisponible",
+  "Terminez d’abord l’opération en cours"
  ],
  "es": [
   "Fondo",
@@ -116,7 +182,18 @@
   "Mostrar ocultos",
   "Aún no se ha elegido una carpeta para los mods",
   "Aviso de carpeta de mods",
-  "Avisar si falta la carpeta y Steam Workshop no gestiona los mods."
+  "Avisar si falta la carpeta y Steam Workshop no gestiona los mods.",
+  "Mods externos",
+  "ZIP no compatible o inseguro",
+  "El archivo ya existe",
+  "Instalar",
+  "Deshacer en esta sesión",
+  "Confío en el paquete. Los mods pueden ejecutar código en el juego.",
+  "Comprueba el enlace y la conexión",
+  "Usa un ZIP local para otros sitios",
+  "Revisa la carpeta del juego, el cargador y el paquete",
+  "Archivo modificado o no disponible",
+  "Termina la operación actual"
  ],
  "pt": [
   "Fundo",
@@ -133,7 +210,18 @@
   "Restaurar ocultos",
   "Pasta de mods ainda não selecionada",
   "Aviso de pasta de mods",
-  "Avisar se não houver pasta local e o Steam Workshop não gerir os mods."
+  "Avisar se não houver pasta local e o Steam Workshop não gerir os mods.",
+  "Mods externos",
+  "ZIP incompatível ou inseguro",
+  "O arquivo já existe",
+  "Instalar",
+  "Desfazer nesta sessão",
+  "Confio no pacote. Mods podem executar código no jogo.",
+  "Verifique o link e a conexão",
+  "Para outros sites, use um ZIP local",
+  "Verifique a pasta do jogo, o carregador e o pacote",
+  "Arquivo alterado ou indisponível",
+  "Conclua a operação atual"
  ],
  "it": [
   "Sfondo",
@@ -150,7 +238,18 @@
   "Ripristina nascosti",
   "Cartella delle mod non selezionata",
   "Promemoria cartella mod",
-  "Avvisa se manca la cartella e Steam Workshop non gestisce le mod."
+  "Avvisa se manca la cartella e Steam Workshop non gestisce le mod.",
+  "Mod esterne",
+  "ZIP non supportato o non sicuro",
+  "Il file esiste già",
+  "Installa",
+  "Annulla in questa sessione",
+  "Mi fido del pacchetto. Le mod possono eseguire codice nel gioco.",
+  "Controlla il link e la connessione",
+  "Per altri siti usa uno ZIP locale",
+  "Controlla cartella di gioco, caricatore e pacchetto",
+  "File modificato o non disponibile",
+  "Completa prima l’operazione corrente"
  ],
  "zh": [
   "背景",
@@ -167,7 +266,18 @@
   "恢复隐藏项目",
   "尚未选择模组文件夹",
   "模组文件夹提醒",
-  "游戏未使用 Steam 创意工坊且缺少本地模组文件夹时提醒我。"
+  "游戏未使用 Steam 创意工坊且缺少本地模组文件夹时提醒我。",
+  "外部模组",
+  "不支持或不安全的 ZIP",
+  "文件已存在",
+  "安装",
+  "在本次会话中撤销",
+  "我信任此包。模组可能在游戏中运行代码。",
+  "检查链接和网络连接",
+  "其他网站请使用本地 ZIP",
+  "检查游戏目录、加载器和包结构",
+  "文件已更改或不可用",
+  "请先完成当前操作"
  ],
  "ja": [
   "背景",
@@ -184,7 +294,18 @@
   "非表示の項目を戻す",
   "Mod フォルダーが未選択です",
   "MOD フォルダーの通知",
-  "Steam ワークショップを使用せず、MOD フォルダーがない場合に通知します。"
+  "Steam ワークショップを使用せず、MOD フォルダーがない場合に通知します。",
+  "外部 MOD",
+  "未対応または安全でない ZIP",
+  "ファイルが既にあります",
+  "インストール",
+  "今回の起動中に元に戻す",
+  "このパッケージを信頼します。MOD はゲーム内でコードを実行できます。",
+  "リンクと接続を確認してください",
+  "他のサイトはローカル ZIP を使用",
+  "ゲームフォルダー、ローダー、パッケージ構成を確認してください",
+  "ファイルが変更されたか使用できません",
+  "先に現在の操作を完了してください"
  ],
  "ko": [
   "배경",
@@ -201,7 +322,18 @@
   "숨긴 항목 복원",
   "모드 폴더를 선택하지 않았습니다",
   "모드 폴더 알림",
-  "Steam 창작마당을 사용하지 않고 모드 폴더가 없을 때 알립니다."
+  "Steam 창작마당을 사용하지 않고 모드 폴더가 없을 때 알립니다.",
+  "외부 모드",
+  "지원되지 않거나 안전하지 않은 ZIP",
+  "파일이 이미 있음",
+  "설치",
+  "현재 세션에서 실행 취소",
+  "패키지를 신뢰합니다. 모드는 게임에서 코드를 실행할 수 있습니다.",
+  "링크와 연결을 확인하세요",
+  "다른 사이트는 로컬 ZIP 사용",
+  "게임 폴더, 로더, 패키지 구조를 확인하세요",
+  "파일 변경 또는 사용 불가",
+  "현재 작업부터 완료하세요"
  ],
  "hi": [
   "पृष्ठभूमि",
@@ -218,7 +350,18 @@
   "छिपे आइटम वापस लाएँ",
   "मॉड फ़ोल्डर नहीं चुना गया",
   "मॉड फ़ोल्डर की याद दिलाएँ",
-  "अगर गेम Steam Workshop का उपयोग नहीं करता और मॉड फ़ोल्डर नहीं है, तो याद दिलाएँ।"
+  "अगर गेम Steam Workshop का उपयोग नहीं करता और मॉड फ़ोल्डर नहीं है, तो याद दिलाएँ।",
+  "बाहरी मॉड",
+  "असमर्थित या असुरक्षित ZIP",
+  "फ़ाइल पहले से मौजूद है",
+  "इंस्टॉल करें",
+  "इस सत्र में वापस लें",
+  "मुझे पैकेज पर भरोसा है। मॉड गेम में कोड चला सकते हैं।",
+  "लिंक और कनेक्शन जाँचें",
+  "अन्य साइटों के लिए स्थानीय ZIP चुनें",
+  "गेम फ़ोल्डर, लोडर और पैकेज जाँचें",
+  "फ़ाइल बदली है या उपलब्ध नहीं है",
+  "पहले मौजूदा काम पूरा करें"
  ],
  "id": [
   "Latar",
@@ -235,7 +378,18 @@
   "Pulihkan yang disembunyikan",
   "Folder mod belum dipilih",
   "Pengingat folder mod",
-  "Ingatkan bila folder mod tidak ada dan gim tidak menggunakan Steam Workshop."
+  "Ingatkan bila folder mod tidak ada dan gim tidak menggunakan Steam Workshop.",
+  "Mod eksternal",
+  "ZIP tidak didukung atau tidak aman",
+  "Berkas sudah ada",
+  "Pasang",
+  "Batalkan di sesi ini",
+  "Saya memercayai paket ini. Mod dapat menjalankan kode di gim.",
+  "Periksa tautan dan koneksi",
+  "Gunakan ZIP lokal untuk situs lain",
+  "Periksa folder gim, pemuat, dan paket",
+  "Berkas berubah atau tidak tersedia",
+  "Selesaikan operasi saat ini"
  ],
  "vi": [
   "Nền",
@@ -252,7 +406,18 @@
   "Khôi phục mục đã ẩn",
   "Chưa chọn thư mục mod",
   "Nhắc chọn thư mục mod",
-  "Nhắc khi thiếu thư mục mod và trò chơi không dùng Steam Workshop."
+  "Nhắc khi thiếu thư mục mod và trò chơi không dùng Steam Workshop.",
+  "Mod bên ngoài",
+  "ZIP không hỗ trợ hoặc không an toàn",
+  "Tệp đã tồn tại",
+  "Cài đặt",
+  "Hoàn tác trong phiên này",
+  "Tôi tin gói này. Mod có thể chạy mã trong trò chơi.",
+  "Kiểm tra liên kết và kết nối",
+  "Dùng ZIP cục bộ cho các trang khác",
+  "Kiểm tra thư mục trò chơi, trình nạp và gói",
+  "Tệp đã thay đổi hoặc không khả dụng",
+  "Hoàn tất thao tác hiện tại"
  ],
  "pl": [
   "Tło",
@@ -269,7 +434,18 @@
   "Przywróć ukryte",
   "Nie wybrano folderu modów",
   "Przypomnienie o folderze modów",
-  "Przypomnij, jeśli brakuje folderu modów, a gra nie korzysta ze Steam Workshop."
+  "Przypomnij, jeśli brakuje folderu modów, a gra nie korzysta ze Steam Workshop.",
+  "Mody zewnętrzne",
+  "Nieobsługiwane lub niebezpieczne ZIP",
+  "Plik już istnieje",
+  "Zainstaluj",
+  "Cofnij w tej sesji",
+  "Ufam paczce. Mody mogą wykonywać kod w grze.",
+  "Sprawdź link i połączenie",
+  "Dla innych stron użyj lokalnego ZIP",
+  "Sprawdź folder gry, program ładujący i paczkę",
+  "Plik zmieniony lub niedostępny",
+  "Najpierw zakończ bieżącą operację"
  ],
  "nl": [
   "Achtergrond",
@@ -286,7 +462,18 @@
   "Verborgen items herstellen",
   "Nog geen modmap gekozen",
   "Herinnering voor de modmap",
-  "Waarschuw als de modmap ontbreekt en de game geen Steam Workshop gebruikt."
+  "Waarschuw als de modmap ontbreekt en de game geen Steam Workshop gebruikt.",
+  "Externe mods",
+  "Onveilige of niet ondersteunde ZIP",
+  "Bestand bestaat al",
+  "Installeren",
+  "Ongedaan maken in deze sessie",
+  "Ik vertrouw dit pakket. Mods kunnen code uitvoeren in de game.",
+  "Controleer link en verbinding",
+  "Gebruik lokale ZIP voor andere sites",
+  "Controleer de gamemap, lader en het pakket",
+  "Bestand gewijzigd of niet beschikbaar",
+  "Voltooi eerst de huidige bewerking"
  ],
  "uk": [
   "Фон",
@@ -303,7 +490,18 @@
   "Повернути приховані",
   "Папку модів ще не вибрано",
   "Нагадування про теку модів",
-  "Нагадувати, якщо немає теки модів і гра не використовує Steam Workshop."
+  "Нагадувати, якщо немає теки модів і гра не використовує Steam Workshop.",
+  "Зовнішні моди",
+  "Непідтримуваний або небезпечний ZIP",
+  "Файл уже існує",
+  "Установити",
+  "Скасувати в цьому сеансі",
+  "Я довіряю пакету. Моди можуть виконувати код у грі.",
+  "Перевірте посилання та з’єднання",
+  "Для інших сайтів виберіть локальний ZIP",
+  "Перевірте теку гри, завантажувач і пакет",
+  "Файл змінено або недоступний",
+  "Спершу завершіть поточну операцію"
  ],
  "fa": [
   "پس‌زمینه",
@@ -320,7 +518,18 @@
   "بازیابی موارد پنهان",
   "پوشه مودها انتخاب نشده است",
   "یادآوری پوشهٔ مادها",
-  "اگر بازی از Steam Workshop استفاده نمی‌کند و پوشهٔ مادها وجود ندارد، یادآوری کن."
+  "اگر بازی از Steam Workshop استفاده نمی‌کند و پوشهٔ مادها وجود ندارد، یادآوری کن.",
+  "مادهای خارجی",
+  "ZIP ناامن یا پشتیبانی‌نشده",
+  "فایل از قبل وجود دارد",
+  "نصب",
+  "بازگردانی در این نشست",
+  "به بسته اعتماد دارم. مادها می‌توانند در بازی کد اجرا کنند.",
+  "پیوند و اتصال را بررسی کنید",
+  "برای سایت‌های دیگر ZIP محلی را انتخاب کنید",
+  "پوشه بازی، بارگذار و بسته را بررسی کنید",
+  "فایل تغییر کرده یا در دسترس نیست",
+  "عملیات فعلی را تمام کنید"
  ],
  "th": [
   "พื้นหลัง",
@@ -337,7 +546,18 @@
   "กู้คืนรายการที่ซ่อน",
   "ยังไม่ได้เลือกโฟลเดอร์ม็อด",
   "เตือนเรื่องโฟลเดอร์ม็อด",
-  "เตือนเมื่อไม่มีโฟลเดอร์ม็อดและเกมไม่ได้ใช้ Steam Workshop"
+  "เตือนเมื่อไม่มีโฟลเดอร์ม็อดและเกมไม่ได้ใช้ Steam Workshop",
+  "ม็อดภายนอก",
+  "ZIP ไม่รองรับหรือไม่ปลอดภัย",
+  "มีไฟล์อยู่แล้ว",
+  "ติดตั้ง",
+  "เลิกทำในเซสชันนี้",
+  "ฉันเชื่อถือแพ็กเกจนี้ ม็อดสามารถรันโค้ดในเกมได้",
+  "ตรวจสอบลิงก์และการเชื่อมต่อ",
+  "ใช้ ZIP ในเครื่องสำหรับเว็บอื่น",
+  "ตรวจสอบโฟลเดอร์เกม ตัวโหลด และแพ็กเกจ",
+  "ไฟล์เปลี่ยนหรือไม่พร้อมใช้งาน",
+  "ทำงานปัจจุบันให้เสร็จก่อน"
  ],
  "bn": [
   "পটভূমি",
@@ -354,7 +574,18 @@
   "লুকানো আইটেম ফেরান",
   "মড ফোল্ডার বাছা হয়নি",
   "মড ফোল্ডারের অনুস্মারক",
-  "গেম Steam Workshop ব্যবহার না করলে এবং মড ফোল্ডার না থাকলে মনে করিয়ে দিন।"
+  "গেম Steam Workshop ব্যবহার না করলে এবং মড ফোল্ডার না থাকলে মনে করিয়ে দিন।",
+  "বাহ্যিক মড",
+  "অসমর্থিত বা অনিরাপদ ZIP",
+  "ফাইলটি আগে থেকেই আছে",
+  "ইনস্টল করুন",
+  "এই সেশনে পূর্বাবস্থায় ফেরান",
+  "প্যাকেজটি বিশ্বাস করি। মড গেমে কোড চালাতে পারে।",
+  "লিঙ্ক ও সংযোগ পরীক্ষা করুন",
+  "অন্য সাইটের জন্য স্থানীয় ZIP নিন",
+  "গেম ফোল্ডার, লোডার ও প্যাকেজ পরীক্ষা করুন",
+  "ফাইল পরিবর্তিত বা অনুপলব্ধ",
+  "আগে বর্তমান কাজ শেষ করুন"
  ],
  "he": [
   "רקע",
@@ -371,7 +602,18 @@
   "שחזור מוסתרים",
   "טרם נבחרה תיקיית מודים",
   "תזכורת לתיקיית מודים",
-  "הצגת תזכורת אם אין תיקיית מודים והמשחק אינו משתמש ב־Steam Workshop."
+  "הצגת תזכורת אם אין תיקיית מודים והמשחק אינו משתמש ב־Steam Workshop.",
+  "מודים חיצוניים",
+  "ZIP לא נתמך או לא בטוח",
+  "הקובץ כבר קיים",
+  "התקנה",
+  "ביטול בהפעלה הנוכחית",
+  "החבילה מהימנה בעיניי. מודים יכולים להריץ קוד במשחק.",
+  "בדקו את הקישור והחיבור",
+  "לאתרים אחרים השתמשו בקובץ ZIP מקומי",
+  "בדקו את תיקיית המשחק, הטוען והחבילה",
+  "הקובץ השתנה או אינו זמין",
+  "סיימו תחילה את הפעולה הנוכחית"
  ],
  "ur": [
   "پس منظر",
@@ -388,7 +630,18 @@
   "پوشیدہ اشیا بحال کریں",
   "موڈز کا فولڈر منتخب نہیں کیا گیا",
   "موڈ فولڈر کی یاد دہانی",
-  "جب موڈ فولڈر موجود نہ ہو اور گیم Steam Workshop استعمال نہ کرتی ہو تو یاد دلائیں۔"
+  "جب موڈ فولڈر موجود نہ ہو اور گیم Steam Workshop استعمال نہ کرتی ہو تو یاد دلائیں۔",
+  "بیرونی موڈز",
+  "غیر محفوظ یا غیر معاون ZIP",
+  "فائل پہلے سے موجود ہے",
+  "انسٹال کریں",
+  "اسی سیشن میں واپس کریں",
+  "مجھے پیکیج پر اعتماد ہے۔ موڈز گیم میں کوڈ چلا سکتے ہیں۔",
+  "لنک اور کنکشن چیک کریں",
+  "دوسری سائٹس کے لیے مقامی ZIP استعمال کریں",
+  "گیم فولڈر، لوڈر اور پیکیج چیک کریں",
+  "فائل تبدیل ہو گئی یا دستیاب نہیں",
+  "پہلے موجودہ کام مکمل کریں"
  ],
  "sv": [
   "Bakgrund",
@@ -405,7 +658,18 @@
   "Återställ dolda poster",
   "Ingen moddmapp har valts",
   "Påminnelse om moddmapp",
-  "Påminn om moddmappen saknas och spelet inte använder Steam Workshop."
+  "Påminn om moddmappen saknas och spelet inte använder Steam Workshop.",
+  "Externa moddar",
+  "Osäker ZIP eller saknar stöd",
+  "Filen finns redan",
+  "Installera",
+  "Ångra i denna session",
+  "Jag litar på paketet. Moddar kan köra kod i spelet.",
+  "Kontrollera länken och anslutningen",
+  "Använd lokal ZIP för andra webbplatser",
+  "Kontrollera spelmapp, laddare och paket",
+  "Filen ändrad eller otillgänglig",
+  "Slutför pågående åtgärd först"
  ],
  "cs": [
   "Pozadí",
@@ -422,7 +686,18 @@
   "Obnovit skryté",
   "Složka modů není vybrána",
   "Připomenutí složky s mody",
-  "Upozornit, pokud složka chybí a hra nepoužívá Steam Workshop."
+  "Upozornit, pokud složka chybí a hra nepoužívá Steam Workshop.",
+  "Externí mody",
+  "Nepodporovaný nebo nebezpečný ZIP",
+  "Soubor již existuje",
+  "Instalovat",
+  "Vrátit v této relaci",
+  "Balíčku důvěřuji. Mody mohou ve hře spouštět kód.",
+  "Zkontrolujte odkaz a připojení",
+  "Pro jiné weby použijte místní ZIP",
+  "Zkontrolujte složku hry, zavaděč a balíček",
+  "Soubor změněn nebo nedostupný",
+  "Nejdřív dokončete aktuální operaci"
  ],
  "ro": [
   "Fundal",
@@ -439,7 +714,18 @@
   "Restabilește elementele ascunse",
   "Nu ai ales un folder pentru moduri",
   "Memento pentru dosarul de moduri",
-  "Avertizează dacă lipsește dosarul și jocul nu folosește Steam Workshop."
+  "Avertizează dacă lipsește dosarul și jocul nu folosește Steam Workshop.",
+  "Moduri externe",
+  "ZIP incompatibil sau nesigur",
+  "Fișierul există deja",
+  "Instalează",
+  "Anulează în această sesiune",
+  "Am încredere în pachet. Modurile pot rula cod în joc.",
+  "Verifică linkul și conexiunea",
+  "Folosește ZIP local pentru alte site-uri",
+  "Verifică dosarul jocului, încărcătorul și pachetul",
+  "Fișier modificat sau indisponibil",
+  "Finalizează operația curentă"
  ],
  "el": [
   "Φόντο",
@@ -456,7 +742,18 @@
   "Επαναφορά κρυφών",
   "Δεν επιλέχθηκε φάκελος τροποποιήσεων",
   "Υπενθύμιση φακέλου mod",
-  "Ειδοποίηση όταν λείπει ο φάκελος και το παιχνίδι δεν χρησιμοποιεί το Steam Workshop."
+  "Ειδοποίηση όταν λείπει ο φάκελος και το παιχνίδι δεν χρησιμοποιεί το Steam Workshop.",
+  "Εξωτερικά mod",
+  "Μη ασφαλές ή μη υποστηριζόμενο ZIP",
+  "Το αρχείο υπάρχει ήδη",
+  "Εγκατάσταση",
+  "Αναίρεση σε αυτή τη συνεδρία",
+  "Εμπιστεύομαι το πακέτο. Τα mod μπορούν να εκτελέσουν κώδικα στο παιχνίδι.",
+  "Ελέγξτε σύνδεσμο και σύνδεση",
+  "Για άλλους ιστότοπους επιλέξτε τοπικό ZIP",
+  "Ελέγξτε φάκελο παιχνιδιού, φορτωτή και πακέτο",
+  "Το αρχείο άλλαξε ή δεν είναι διαθέσιμο",
+  "Ολοκληρώστε την τρέχουσα ενέργεια"
  ],
  "hu": [
   "Háttér",
@@ -473,7 +770,18 @@
   "Rejtettek visszaállítása",
   "Nincs kiválasztva modmappa",
   "Modmappa emlékeztető",
-  "Jelzés, ha hiányzik a modmappa, és a játék nem használja a Steam Workshopot."
+  "Jelzés, ha hiányzik a modmappa, és a játék nem használja a Steam Workshopot.",
+  "Külső modok",
+  "Nem támogatott vagy veszélyes ZIP",
+  "A fájl már létezik",
+  "Telepítés",
+  "Visszavonás ebben a munkamenetben",
+  "Megbízom a csomagban. A modok kódot futtathatnak a játékban.",
+  "Ellenőrizd a hivatkozást és a kapcsolatot",
+  "Más oldalakhoz használj helyi ZIP-et",
+  "Ellenőrizd a játékmappát, a betöltőt és a csomagot",
+  "A fájl megváltozott vagy nem érhető el",
+  "Előbb fejezd be az aktuális műveletet"
  ],
  "da": [
   "Baggrund",
@@ -490,7 +798,18 @@
   "Gendan skjulte poster",
   "Ingen modmappe valgt",
   "Påmindelse om modmappe",
-  "Påmind, når modmappen mangler, og spillet ikke bruger Steam Workshop."
+  "Påmind, når modmappen mangler, og spillet ikke bruger Steam Workshop.",
+  "Eksterne mods",
+  "Usikker eller ikke understøttet ZIP",
+  "Filen findes allerede",
+  "Installer",
+  "Fortryd i denne session",
+  "Jeg stoler på pakken. Mods kan køre kode i spillet.",
+  "Kontrollér link og forbindelse",
+  "Brug lokal ZIP til andre websteder",
+  "Kontrollér spilmappe, indlæser og pakke",
+  "Filen er ændret eller utilgængelig",
+  "Afslut først den igangværende handling"
  ],
  "fi": [
   "Tausta",
@@ -507,7 +826,18 @@
   "Palauta piilotetut",
   "Modikansiota ei ole valittu",
   "Muistutus modikansiosta",
-  "Muistuta, jos modikansio puuttuu eikä peli käytä Steam Workshopia."
+  "Muistuta, jos modikansio puuttuu eikä peli käytä Steam Workshopia.",
+  "Ulkoiset modit",
+  "ZIP ei ole tuettu tai turvallinen",
+  "Tiedosto on jo olemassa",
+  "Asenna",
+  "Kumoa tämän istunnon aikana",
+  "Luotan pakettiin. Modit voivat suorittaa koodia pelissä.",
+  "Tarkista linkki ja yhteys",
+  "Käytä muille sivustoille paikallista ZIP-tiedostoa",
+  "Tarkista pelikansio, lataaja ja paketti",
+  "Tiedosto muuttui tai ei ole käytettävissä",
+  "Viimeistele ensin nykyinen toiminto"
  ],
  "no": [
   "Bakgrunn",
@@ -524,7 +854,18 @@
   "Gjenopprett skjulte",
   "Ingen modmappe valgt",
   "Påminnelse om modmappe",
-  "Varsle når modmappen mangler og spillet ikke bruker Steam Workshop."
+  "Varsle når modmappen mangler og spillet ikke bruker Steam Workshop.",
+  "Eksterne mods",
+  "ZIP er usikker eller støttes ikke",
+  "Filen finnes allerede",
+  "Installer",
+  "Angre i denne økten",
+  "Jeg stoler på pakken. Mods kan kjøre kode i spillet.",
+  "Sjekk lenken og tilkoblingen",
+  "Bruk lokal ZIP for andre nettsteder",
+  "Sjekk spillmappe, laster og pakke",
+  "Filen er endret eller utilgjengelig",
+  "Fullfør nåværende handling først"
  ],
  "ms": [
   "Latar belakang",
@@ -541,6 +882,17 @@
   "Pulihkan yang tersembunyi",
   "Folder mod belum dipilih",
   "Peringatan folder mod",
-  "Ingatkan jika folder mod tiada dan permainan tidak menggunakan Steam Workshop."
+  "Ingatkan jika folder mod tiada dan permainan tidak menggunakan Steam Workshop.",
+  "Mod luaran",
+  "ZIP tidak disokong atau tidak selamat",
+  "Fail sudah wujud",
+  "Pasang",
+  "Buat asal dalam sesi ini",
+  "Saya mempercayai pakej ini. Mod boleh menjalankan kod dalam permainan.",
+  "Semak pautan dan sambungan",
+  "Gunakan ZIP setempat untuk laman lain",
+  "Semak folder permainan, pemuat dan pakej",
+  "Fail berubah atau tidak tersedia",
+  "Selesaikan operasi semasa dahulu"
  ]
 }

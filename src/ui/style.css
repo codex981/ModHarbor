@@ -355,3 +355,13 @@ html.bright :is(nav button.active,.secondary,.badge.good){color:var(--accent)}
 html.bright .palette .swatch[data-theme]{color:var(--fg);--fg:#f1f5fc}
 html.bright :is(.sidebottom,.toolbar,.gamebody) small{color:var(--weak)}
 @media(min-width:1000px){.paletteBox{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.palette{align-content:start}.palette .swatch{padding-inline:8px}}
+.external {margin-block-end:16px;gap:15px}
+.external select,.external .inset{flex:1 1 260px;min-width:155px}
+.external .inset input{color:var(--fg)}
+.external #externalStatus:empty{display:none}
+.external #externalStatus{color:var(--accent);font-variant-numeric:tabular-nums}
+.external .path,.external b,dialog .row b{overflow-wrap:anywhere}
+.extPaths{max-height:195px;overflow:auto;font-size:12px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+dialog summary{cursor:pointer;color:var(--accent)}
+#extConsent{flex:none}
+@media(max-height:760px){aside{overflow-y:auto}aside nav button{min-height:36px;padding-block:6px}}

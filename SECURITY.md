@@ -1,10 +1,14 @@
 # ModHarbor · Security and privacy
 
+The external mods preview uses a separate profile in `%LOCALAPPDATA%\ModHarbor-External-Preview`. Download requests go to the selected provider over HTTPS without Steam credentials. The recent ZIP picker scans only the local Downloads folder on request. It does not upload file names. The preview records up to 100 local installation summaries, which can be cleared. Undo uses in-memory SHA-256 receipts and stops if files changed. Check package contents, publisher and game compatibility before installing. Archives are not malware-scanned or sandboxed by ModHarbor.
+
 Steam QR sign-in is optional. Confirm only requests you started, check the device in Steam Guard and never share a QR image. ModHarbor keeps the session in memory. Local lists, subscriptions and paths remain readable by your Windows account after sign-out.
 
 Run the app as an ordinary user. The optional elevated scanner is a separate process. Review proposed destinations and matches before approving. File digests detect transfer errors and cannot prove a mod is safe. Get releases from this repository and check the published SHA-256. Builds are unsigned. Avoid posting private paths or sign-in data in bug reports.
 
 ## الأمان والخصوصية
+
+تستخدم تجربة المودات الخارجية ملف إعدادات منفصلًا. لا تُرسل بيانات Steam إلى موفري الحزم. تُقرأ أسماء ملفات ZIP الحديثة محليًا عند الطلب. يمكنك مسح آخر 100 عملية تثبيت من سجل المصادر الخارجية. يعتمد التراجع على بصمات محفوظة في الذاكرة خلال الجلسة. لا يفحص البرنامج المودات بمضاد فيروسات. راجع الناشر والحزمة قبل الموافقة.
 
 ## جلسة Steam
 

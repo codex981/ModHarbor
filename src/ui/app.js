@@ -37,6 +37,7 @@ window.receive=m=>{
       const img=document.createElement('img');img.alt='Steam Guard QR';img.src='data:image/png;base64,'+m.qr;$('#qr').replaceChildren(img);
     }
   } else if(m.releaseList){latest=m.releaseList;render();
+  } else if(m.externalProgress){externalProgress(m.externalProgress);
   } else if(m.progress) {
     state.phase=m.progress;
     if($('#phase')) $('#phase').textContent=m.progress;
@@ -88,7 +89,7 @@ const pathBox=p=>`<div class="path">${html(p)}</div>`;
 const gameMods=id=>mods.filter(m=>!m.missing&&!db.hidden.includes(m.local.app)&&(!id||m.local.app===id));
 const updates=id=>gameMods(id).filter(m=>m.update&&!m.missing);
 const pages={
-  shop:['تصفّح الورشة','globe'],subs:['اشتراكاتي','package-check'],home:['الرئيسية','house'],library:['مكتبة المودات','layers-3'],queue:['قائمة التنزيل','download'],history:['سجل التنزيلات','history'],
+  external:[words[15],'package'],shop:['تصفّح الورشة','globe'],subs:['اشتراكاتي','package-check'],home:['الرئيسية','house'],library:['مكتبة المودات','layers-3'],queue:['قائمة التنزيل','download'],history:['سجل التنزيلات','history'],
   releases:['تحديثات البرنامج','circle-arrow-up'],settings:['الإعدادات','settings']
 };
 function nav(id,count=0){
@@ -97,7 +98,7 @@ function nav(id,count=0){
 }
 function sidebar(){
   return `<div class="brand flex"><div class="mark">${icon('anchor')}</div><span>Mod<span>Harbor</span></span></div>
-    <div class="navlabel">مساحة العمل</div><nav>${nav('home')}${nav('shop')}${nav('library',gameMods('').length)}${nav('subs')}${nav('queue',db.queue.length)}${nav('history')}</nav>
+    <div class="navlabel">مساحة العمل</div><nav>${nav('home')}${nav('shop')}${nav('external')}${nav('library',gameMods('').length)}${nav('subs')}${nav('queue',db.queue.length)}${nav('history')}</nav>
     <div class="sidebottom"><button class="noticeBell compact flat" data-act="notices">${icon('inbox')}<span>${label(134)}</span><b id="alertNumber">${state.alerts.length||''}</b></button><div class="account">${accountButton()}</div><nav>${nav('releases',latest?.[0]?.newer?1:0)}${nav('settings')}</nav>
     <div class="version between"><span class="flex">${icon('globe')}مشروع عام</span><b dir="ltr">${html(state.version)}</b></div></div>`;
 }
@@ -252,7 +253,7 @@ function render(){
   $('#sidebar').hidden=!db.setupDone;
   if(!db.setupDone){$('#page').innerHTML=firstVisit();return;}
   $('#sidebar').innerHTML=sidebar();
-  $('#page').innerHTML=({home,shop:browsePage,subs:accountPage,library,queue,history:()=>library(true),settings,releases})[current]();
+  $('#page').innerHTML=({home,external:externalPage,shop:browsePage,subs:accountPage,library,queue,history:()=>library(true),settings,releases})[current]();
   if(input==='url'||input==='query'){
     const field=document.getElementById(input);if(field){field.focus();field.setSelectionRange(pos,pos);}
   }
@@ -330,6 +331,7 @@ async function preview(text){
   showPreview();
 }
 async function act(action,id){
+  if(action.startsWith('ext'))return externalAction(action,id);
   switch(action){
     case 'close': popup.close();break;
     case 'game':go('library',id);break;
@@ -398,7 +400,7 @@ document.addEventListener('click',async e=>{
   if(target.dataset.page){go(target.dataset.page);return;}
   if(target.getAttribute('aria-busy'))return;
   const {act:action,id}=target.dataset;
-  const busy=['removeMods','auditRun','updateChosen','requiredPreview','startWorkspace','applyPath','approveMatch','inspect','autoSearch','searchMatch','transfer','downloadList','saveList','sync','doBrowse','shopPreview','copyLocal','older','chooseGame','preview','retry','updateAll','verify','upgrade','releases','saveGame','import'].includes(action);
+  const busy=action.startsWith('ext')||['removeMods','auditRun','updateChosen','requiredPreview','startWorkspace','applyPath','approveMatch','inspect','autoSearch','searchMatch','transfer','downloadList','saveList','sync','doBrowse','shopPreview','copyLocal','older','chooseGame','preview','retry','updateAll','verify','upgrade','releases','saveGame','import'].includes(action);
   const content=target.innerHTML;
   if(busy){
     target.setAttribute('aria-busy','true');target.disabled=true;
@@ -457,6 +459,23 @@ async function smokeTest(){
   if(!db.setupDone||!db.offline||db.findGames||db.accent!=='violet')throw Error('preferences');
   await call('add',{id:'431960',name:'Wallpaper Engine'});
   for(const key of Object.keys(pages))go(key);
+  go('external');
+  if(!$('[data-act=extLocal]')||$('[data-act=extSearch]')||!$('#extGame'))throw Error('external offline');
+  externalPreview({title:'<script>',token:'mock',paths:['one.txt'],kind:'ZIP',target:'Mods',size:17,deps:[]});
+  if(!$('#extConsent')||!$('[data-act=extInstall]').disabled||popup.querySelector('script'))throw Error('external review');
+  popup.close();
+  db.offline=false;
+  if(!externalPage().includes('extSearch')||!externalPage().includes('GameBanana'))throw Error('external providers');
+  db.offline=true;
+  const plan=await call('extSmoke');
+  externalPreview(plan);
+  $('#extConsent').click();
+  if($('[data-act=extInstall]').disabled)throw Error('external consent');
+  await externalAction('extInstall',plan.token);
+  if(!await call('extSmokeState')||db.externalLog.length!==1||!$('[data-act=extUndo]'))throw Error('external install');
+  await externalAction('extUndo',plan.token);
+  await externalAction('extUndoOk',plan.token);
+  if(await call('extSmokeState')||db.externalLog.length||$('[data-act=extUndo]'))throw Error('external undo');
   go('library','431960');config('431960');
   if(popup.querySelector('[data-act=gameFolder]')||popup.innerText.includes('AppData'))throw Error('path');
   popup.close();

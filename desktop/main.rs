@@ -18,6 +18,7 @@ use tokio::sync::Notify;
 use wry::{WebContext, WebViewBuilder, WebViewBuilderExtWindows};
 mod commands;
 mod downloads;
+mod external;
 mod files;
 mod library;
 mod matching;
@@ -92,12 +93,13 @@ fn toggle(v: &mut Value, key: &str, on: bool) {
     }
 }
 fn initial() -> Value {
-    json!({"games":{},"mods":{},"history":[],"restorePoints":[],"queue":[],"hidden":[],"pinned":[],"defaultPaths":[],"lists":[],"language":ui::locale(),"theme":"black","accent":"violet","pictures":"full","alerts":true,"folderWarnings":true,"compatibility":true,"findGames":true,"checkOnStart":false,"lite":false,"offline":false,"autoApp":false,"autoMods":false,"setupDone":false,"lastCheck":0})
+    json!({"games":{},"mods":{},"externalLog":[],"history":[],"restorePoints":[],"queue":[],"hidden":[],"pinned":[],"defaultPaths":[],"lists":[],"language":ui::locale(),"theme":"black","accent":"violet","pictures":"full","alerts":true,"folderWarnings":true,"compatibility":true,"findGames":true,"checkOnStart":false,"lite":false,"offline":false,"autoApp":false,"autoMods":false,"setupDone":false,"lastCheck":0})
 }
 #[derive(Default)]
 struct State {
     home: PathBuf,
     db: Value,
+    game_roots: HashMap<String, PathBuf>,
     workshop_apps: std::collections::HashSet<String>,
     workshops: HashMap<String, Vec<PathBuf>>,
     subscriptions: HashMap<String, Value>,
@@ -189,7 +191,7 @@ impl State {
         Ok(())
     }
     fn snapshot(&self) -> Value {
-        json!({"data":self.db,"running":self.running,"paused":self.paused,"checking":self.checking,"matching":self.matching,"phase":self.phase,"transfer":self.transfer,"alerts":self.alerts,"covers":self.covers.keys().collect::<Vec<_>>(),"signed":self.signed,"subscriptions":self.subscriptions.values().collect::<Vec<_>>(),"stagedUpdate":self.staged,"syncing":self.syncing,"cloudVisible":!self.db["cloud"].is_null(),"languages":ui::languages(),"suggested":self.suggested,"workshops":self.verified(),"destinations":self.destinations(),"version":VERSION,"ready":true})
+        json!({"data":self.db,"running":self.running,"paused":self.paused,"checking":self.checking,"matching":self.matching,"phase":self.phase,"transfer":self.transfer,"alerts":self.alerts,"covers":self.covers.keys().collect::<Vec<_>>(),"signed":self.signed,"subscriptions":self.subscriptions.values().collect::<Vec<_>>(),"stagedUpdate":self.staged,"syncing":self.syncing,"cloudVisible":!self.db["cloud"].is_null(),"languages":ui::languages(),"suggested":self.suggested,"workshops":self.verified(),"gameRoots":self.game_roots,"destinations":self.destinations(),"version":VERSION,"ready":true})
     }
 }
 enum Message {
@@ -202,6 +204,7 @@ enum Message {
 struct App {
     state: Mutex<State>,
     proxy: EventLoopProxy<Message>,
+    external: tokio::sync::Mutex<external::Session>,
     steam: steam::Session,
     net: reqwest::Client,
     cdn: steamwire::cdn::CdnClient,
@@ -268,7 +271,7 @@ fn launch(smoke: bool, test_lang: &str) -> Result<()> {
             CreateMutexW(
                 std::ptr::null(),
                 1,
-                wide(r"Local\ModHarbor.Rust.Preview").as_ptr(),
+                wide(r"Local\ModHarbor.External.Preview").as_ptr(),
             )
         };
         ensure!(
@@ -280,7 +283,7 @@ fn launch(smoke: bool, test_lang: &str) -> Result<()> {
         std::env::temp_dir().join(format!("ModHarbor-test-{}", unique()))
     } else {
         PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or_else(|| anyhow!("LOCALAPPDATA"))?)
-            .join("ModHarbor-Rust")
+            .join("ModHarbor-External-Preview")
     };
     let mut state = State::open(home.clone())?;
     if smoke {
@@ -300,6 +303,7 @@ fn launch(smoke: bool, test_lang: &str) -> Result<()> {
     let app = Arc::new(App {
         state: Mutex::new(state),
         proxy: event_loop.create_proxy(),
+        external: Default::default(),
         steam: Default::default(),
         cdn: steamwire::cdn::CdnClient::new(),
         net: reqwest::Client::builder()

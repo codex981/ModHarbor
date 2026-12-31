@@ -1,5 +1,10 @@
 # سجل ModHarbor
 
+## [2.1.0-alpha.1](release/v2.1.0-alpha.1.md) · Test branch / فرع الاختبار
+
+- Public ZIP downloads, local imports, dependency links, game-specific destinations, install history and same-session undo.
+- تنزيل حزم ZIP العامة واستيراد الملفات المحلية واقتراح المتطلبات والمسارات، مع سجل للتثبيت والتراجع ضمن الجلسة.
+
 ## [2.0.1](release/v2.0.1.md) · Stable / مستقر
 
 - Show the release number in the window title. Skip empty folder labels for Steam-managed games in settings and folder details.
