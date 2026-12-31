@@ -77,6 +77,7 @@ const workshop=id=>state.workshops[id]||[];
 function destination(id,child='',preview=false){
  const d=state.destinations[id];
  if(preview&&d&&!d.path)return '<small>'+words[4]+'</small>'+pathBox(d.planned);
+ if(!d?.path&&usesWorkshop(id))return '';
  if(!d?.path)return `<small>${words[3]}</small>`;
  return (d.exists?'':`<small>${words[4]}</small>`)+pathBox(d.path+(child?'\\'+child:''));
 }
@@ -110,10 +111,13 @@ function checkButton(id=''){
 function empty(symbol,title,sub,action=''){
   return `<div class="empty">${icon(symbol)}<h3>${title}</h3><p>${sub}</p>${action}</div>`;
 }
+function usesWorkshop(id){
+ return state.destinations[id]?.workshopManaged || workshop(id).length>0 ||
+   mods.some(m=>m.source==='steam'&&!m.missing&&m.local.app===id);
+}
 function needsFolderWarning(id){
  const d=state.destinations[id];
- return !!d && db.folderWarnings && !d.exists && !d.workshopManaged && !workshop(id).length &&
-   !mods.some(m=>m.source==='steam'&&!m.missing&&m.local.app===id);
+ return !!d && db.folderWarnings && !d.exists && !usesWorkshop(id);
 }
 function folderAlert(id){
  const d=state.destinations[id],suggestion=state.suggested[id];
@@ -230,7 +234,7 @@ function settings(){
    ${panel('hard-drive','بيانات البرنامج','تُحفظ المكتبة والسجل والإعدادات على هذا الجهاز.',btn('dataFolder','فتح المجلد','folder-open','compact'))}
    ${panel('file-text','روابط المودات','صدّر المكتبة كقائمة روابط أو استورد ملفًا نصيًا.',`<div class="actions">${btn('export','تصدير','upload','compact')}${btn('import','استيراد','download','compact')}</div>`)}
    <h2 class="section">مجلدات التثبيت</h2>
-   ${games.map(g=>`<div class="row flex"><div class="grow"><h3 dir="auto">${html(g.name)}</h3><small class="clip" dir="ltr" title="${html(workshop(g.id)[0]||(state.destinations[g.id]?.exists?root(g.id):words[3]))}">${html(workshop(g.id)[0]||(state.destinations[g.id]?.exists?root(g.id):words[3]))}</small></div>${btn('config','تخصيص','folder-cog','compact',g.id)}</div>`).join('')}
+   ${games.map(g=>`<div class="row flex"><div class="grow"><h3 dir="auto">${html(g.name)}</h3><small class="clip" dir="ltr" title="${html(workshop(g.id)[0]||(state.destinations[g.id]?.exists?root(g.id):usesWorkshop(g.id)?'Steam Workshop':words[3]))}">${html(workshop(g.id)[0]||(state.destinations[g.id]?.exists?root(g.id):usesWorkshop(g.id)?'Steam Workshop':words[3]))}</small></div>${btn('config','تخصيص','folder-cog','compact',g.id)}</div>`).join('')}
    ${btn('add','إضافة لعبة','plus')}${btn('licenses','تراخيص المكوّنات','book-open','flat')}${resetPanel()}</div>`;
 }
 function releases(){
@@ -458,7 +462,7 @@ async function smokeTest(){
   popup.close();
   if(!$('.folderAlert')) throw Error('no path warning');
   state.workshops['431960']=['Workshop'];
-  if(folderAlert('431960')||gameCard(db.games['431960']).includes('pathWarning'))throw Error('Workshop folder');
+  if(destination('431960')||folderAlert('431960')||gameCard(db.games['431960']).includes('pathWarning'))throw Error('Workshop folder');
   delete state.workshops['431960'];
   await call('preference',{id:'folderWarnings',value:false});
   if(folderAlert('431960'))throw Error('disabled folder warning');
