@@ -47,6 +47,7 @@ window.receive=m=>{
   }
 };
 function toast(text,failed=false){
+  if(!failed&&db?.alerts===false)return;
   const box=$('#toast');
   clearTimeout(timer);
   box.textContent=text;box.hidden=false;box.className=failed?'error':'';
@@ -109,9 +110,14 @@ function checkButton(id=''){
 function empty(symbol,title,sub,action=''){
   return `<div class="empty">${icon(symbol)}<h3>${title}</h3><p>${sub}</p>${action}</div>`;
 }
+function needsFolderWarning(id){
+ const d=state.destinations[id];
+ return !!d && db.folderWarnings && !d.exists && !d.workshopManaged && !workshop(id).length &&
+   !mods.some(m=>m.source==='steam'&&!m.missing&&m.local.app===id);
+}
 function folderAlert(id){
  const d=state.destinations[id],suggestion=state.suggested[id];
- if(!d||(d.chosen&&d.exists))return '';
+ if(!needsFolderWarning(id))return '';
  return `<section role="alert" class="folderAlert flex wrap">
   ${icon('folder-cog')}<div class="grow"><b>${d.chosen?'المجلد غير موجود.':words[12]}</b>
   ${suggestion?`<small>${label(82)}</small>${pathBox(suggestion)}`:''}</div>
@@ -131,7 +137,7 @@ function gameCard(g){
   return `<article class="game" tabindex="0" data-act="game" data-id="${g.id}" aria-label="${html(g.name)}">
     <div class="cover">${icon(`gamepad-2`)}${(cover.startsWith(`/`)||remoteImage(cover))?`<img referrerpolicy="no-referrer" src="${cover}" loading="lazy" alt="">`:``}${btn("hideAsk","","x","removeGame",g.id,"إزالة من القائمة")}${n?badge(n+' تحديث','good','circle-arrow-up'):''}</div>
     <div class="gamebody between"><div class="grow"><h3 dir="auto" title="${html(g.name)}" class="clip">${html(g.name)}</h3>
-      <div class="muted clip">${list.length?list.length+' مود':'لا توجد مودات'} ${workshop(g.id).length?' · Workshop':state.destinations[g.id]?.exists?' · مجلد مخصّص':''}</div>${!state.destinations[g.id]?.chosen?`<small class="pathWarning">${words[12]}</small>`:''}</div>
+      <div class="muted clip">${list.length?list.length+' مود':'لا توجد مودات'} ${workshop(g.id).length?' · Workshop':state.destinations[g.id]?.exists?' · مجلد مخصّص':''}</div>${needsFolderWarning(g.id)?`<small class="pathWarning">${state.destinations[g.id].chosen?'المجلد غير موجود.':words[12]}</small>`:''}</div>
       </div><div class="gamePath">${workshop(g.id).length?btn('openSteam','','folder-open','compact',g.id+':0','Steam Workshop · '+workshop(g.id)[0]):''}${btn('config',label(14),'folder-cog','compact flat',g.id)}${btn('pick','','folder-cog','compact',g.id,'اختيار مجلد')}</div></article>`;
 }
 function home(){
@@ -434,6 +440,7 @@ popup.addEventListener('close',()=>{
 async function smokeTest(){
  try{
   if(!$('[data-act=startWorkspace]')||!$('[data-switch=compatibility]')||!$('[data-switch=findGames]'))throw Error('setup');
+  if(!$('[data-switch=alerts]')||!$('[data-switch=folderWarnings]')||$('#language').options[0].value!=='en'||$('#language').options[1].value!=='ar')throw Error('setup options');
   await themeChange('theme','black');
   await themeChange('accent','violet');
   const css=getComputedStyle(document.documentElement);
@@ -450,6 +457,13 @@ async function smokeTest(){
   if(popup.querySelector('[data-act=gameFolder]')||popup.innerText.includes('AppData'))throw Error('path');
   popup.close();
   if(!$('.folderAlert')) throw Error('no path warning');
+  state.workshops['431960']=['Workshop'];
+  if(folderAlert('431960')||gameCard(db.games['431960']).includes('pathWarning'))throw Error('Workshop folder');
+  delete state.workshops['431960'];
+  await call('preference',{id:'folderWarnings',value:false});
+  if(folderAlert('431960'))throw Error('disabled folder warning');
+  await call('preference',{id:'folderWarnings',value:true});
+  if(!folderAlert('431960'))throw Error('enabled folder warning');
   await call('smokeMissing');
   if(gameMods('431960').length||missingRows(app).length!==226||!$('[data-act=missingRows]'))throw Error('missing filter');
   await listsAction('missingRows','');await listsAction('toggleAll','');

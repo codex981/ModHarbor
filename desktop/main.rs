@@ -92,12 +92,13 @@ fn toggle(v: &mut Value, key: &str, on: bool) {
     }
 }
 fn initial() -> Value {
-    json!({"games":{},"mods":{},"history":[],"restorePoints":[],"queue":[],"hidden":[],"pinned":[],"defaultPaths":[],"lists":[],"language":ui::locale(),"theme":"black","accent":"violet","pictures":"full","alerts":true,"compatibility":true,"findGames":true,"checkOnStart":false,"lite":false,"offline":false,"autoApp":false,"autoMods":false,"setupDone":false,"lastCheck":0})
+    json!({"games":{},"mods":{},"history":[],"restorePoints":[],"queue":[],"hidden":[],"pinned":[],"defaultPaths":[],"lists":[],"language":ui::locale(),"theme":"black","accent":"violet","pictures":"full","alerts":true,"folderWarnings":true,"compatibility":true,"findGames":true,"checkOnStart":false,"lite":false,"offline":false,"autoApp":false,"autoMods":false,"setupDone":false,"lastCheck":0})
 }
 #[derive(Default)]
 struct State {
     home: PathBuf,
     db: Value,
+    workshop_apps: std::collections::HashSet<String>,
     workshops: HashMap<String, Vec<PathBuf>>,
     subscriptions: HashMap<String, Value>,
     covers: HashMap<String, PathBuf>,

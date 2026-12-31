@@ -8,7 +8,7 @@ function firstVisit(){
  <div><h1>${label(0)}</h1><p>${label(1)}</p></div>
  ${languagePanel()}${themes()}<h3>${label(2)}</h3><div class="setupPrefs">
  ${prefRow('lite',label(3),db.lite,label(4))}
- ${pictures()}${prefRow('findGames',label(5),db.findGames,label(60))}${prefRow('alerts',label(58),db.alerts,label(59))}
+ ${pictures()}${prefRow('findGames',label(5),db.findGames,label(60))}${prefRow('alerts',label(58),db.alerts,label(59))}${prefRow('folderWarnings',words[13],db.folderWarnings,words[14])}
  ${prefRow('check','فحص المودات عند التشغيل',db.checkOnStart,label(61))}
  ${prefRow('updates','تنزيل تحديثات البرنامج تلقائيًا',db.autoApp,label(62))}
  ${prefRow('compatibility',label(8),db.compatibility,label(9))}
@@ -18,7 +18,7 @@ function firstVisit(){
 function appearance(){
  return `<section class="panel col"><h3>${label(7)}</h3>
  ${themes()}
- <div class="setupPrefs">${prefRow('lite',label(3),db.lite,label(4))}${pictures()}${prefRow('findGames',label(5),db.findGames,label(60))}${prefRow('alerts',label(58),db.alerts,label(59))}
+ <div class="setupPrefs">${prefRow('lite',label(3),db.lite,label(4))}${pictures()}${prefRow('findGames',label(5),db.findGames,label(60))}${prefRow('alerts',label(58),db.alerts,label(59))}${prefRow('folderWarnings',words[13],db.folderWarnings,words[14])}
  ${prefRow('compatibility',label(8),db.compatibility,label(9))}</div>
  <div class="actions wrap">${btn('scanAll','فحص الجهاز','folder-search','compact')+btn('scanDeep',label(74),'search','compact flat')+btn('discover',label(5),'folder-search','compact')+btn('transfer',label(10),'folder-open','compact')+btn('security',label(11),'shield-check','compact')}</div></section>`;
 }

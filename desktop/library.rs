@@ -194,7 +194,7 @@ impl State {
             let p = self.destination(id);
             let exists = local_dir(&p) && valid_root(&p, &self.home).is_ok();
             let configured = !s(&self.db["games"][id], "folder").is_empty();
-            out[id] = json!({"exists":exists,"chosen":configured||arr(&self.db["defaultPaths"]).contains(&json!(id)),"path":if exists||configured{json!(p)}else{Value::Null},"planned":p});
+            out[id] = json!({"workshopManaged":self.workshop_apps.contains(id),"exists":exists,"chosen":configured||arr(&self.db["defaultPaths"]).contains(&json!(id)),"path":if exists||configured{json!(p)}else{Value::Null},"planned":p});
         }
         out
     }
@@ -308,6 +308,7 @@ impl State {
     pub fn detect(&mut self, steam: &Path) {
         self.subscriptions.clear();
         self.workshops.clear();
+        self.workshop_apps.clear();
         self.covers.clear();
         let mut libs = vec![steam.to_owned()];
         let vdf = bounded(&steam.join("steamapps/libraryfolders.vdf"), 4194304).unwrap_or_default();
@@ -347,6 +348,10 @@ impl State {
                 if let Some(install) = data.get("installdir").filter(|s| safe_name(s)) {
                     let path = base.join("common").join(install);
                     if local_dir(&path) {
+                        // Wallpaper Engine uses Workshop before the first subscription creates content/.
+                        if id == "431960" {
+                            self.workshop_apps.insert(id.clone());
+                        }
                         self.inspect(&path);
                         let suggested = resolve(id, &path);
                         if suggested != path {
@@ -367,6 +372,16 @@ impl State {
         // Workshop can live on a different drive from appmanifest_<id>.acf.
         for base in &apps {
             let workshop = base.join("workshop");
+            for manifest in dirs(&workshop).filter(|file| file.is_file()) {
+                let name = filename(&manifest);
+                if let Some(id) = name
+                    .strip_prefix("appworkshop_")
+                    .and_then(|x| x.strip_suffix(".acf"))
+                    .filter(|id| app_id(id))
+                {
+                    self.workshop_apps.insert(id.to_owned());
+                }
+            }
             for root in dirs(&workshop.join("content")) {
                 let app = filename(&root);
                 if !app_id(&app) || !local_dir(&root) {
@@ -496,10 +511,36 @@ mod tests {
         assert!(st.db["mods"]["456"].is_null());
         assert!(st.destinations()["431960"]["path"].is_null());
         assert!(!st.destination("431960").exists());
+        assert!(flag(&st.destinations()["431960"], "workshopManaged"));
         fs::rename(&content, content.with_file_name("removed")).unwrap();
         assert_eq!(arr(&st.verified()["431960"]).len(), 0);
         st.status();
         assert!(flag(&st.db["mods"]["123"], "missing"));
+    }
+    #[test]
+    fn workshop_before_first_subscription_and_local_installation() {
+        let d = tempfile::tempdir().unwrap();
+        let base = d.path().join("steamapps");
+        let folder = base.join("common/wallpaper_engine");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(
+            base.join("appmanifest_431960.acf"),
+            r#""appid" "431960" "name" "Wallpaper Engine" "installdir" "wallpaper_engine""#,
+        )
+        .unwrap();
+        fs::write(
+            base.join("appmanifest_42.acf"),
+            r#""appid" "42" "name" "Example""#,
+        )
+        .unwrap();
+        let mut st = State::open(d.path().join("profile")).unwrap();
+        st.detect(d.path());
+        assert!(flag(&st.destinations()["431960"], "workshopManaged"));
+        assert!(!flag(&st.destinations()["42"], "workshopManaged"));
+        assert!(st.verified()["431960"].is_null());
+        fs::rename(&folder, base.join("old")).unwrap();
+        st.detect(d.path());
+        assert!(!flag(&st.destinations()["431960"], "workshopManaged"));
     }
     #[test]
     fn game_root_is_not_mod_root() {

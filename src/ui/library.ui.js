@@ -91,7 +91,7 @@ function libraryFiltered(){
   return mods.filter(m=>filter(m.local)&&(status==='missing'?m.missing:!m.missing&&(!status||m.source===status||(status==='update'&&m.update))));
 }
 function languagePanel(){
-  return panel('globe','لغة الواجهة','تُحفظ اللغة على هذا الجهاز وتعمل دون اتصال.',`<select id="language" dir="auto" aria-label="Language">${Object.entries(state.languages).map(([key,name])=>option(key,db.language==='ar'?new Intl.DisplayNames(['ar'],{type:'language'}).of(key):name,db.language)).join('')}</select>`);
+  return panel('globe','لغة الواجهة','تُحفظ اللغة على هذا الجهاز وتعمل دون اتصال.',`<select id="language" dir="auto" aria-label="Language">${Object.entries(state.languages).sort(([a],[b])=>({en:0,ar:1}[a]??2)-({en:0,ar:1}[b]??2)).map(([key,name])=>option(key,db.language==='ar'?new Intl.DisplayNames(['ar'],{type:'language'}).of(key):name,db.language)).join('')}</select>`);
 }
 function resetPanel(){
   return panel('rotate-ccw','تهيئة بيانات البرنامج','يحذف الإعدادات والسجل والقوائم والجلسة وملفات التخزين المؤقت ثم يغلق البرنامج. لا يحذف المودات أو النسخ الاحتياطية.',btn('resetAsk','تهيئة البيانات','trash-2','compact red'));

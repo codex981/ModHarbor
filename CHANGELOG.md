@@ -1,5 +1,10 @@
 # سجل ModHarbor
 
+## [2.0.0](release/v2.0.0.md) · Stable / مستقر
+
+- Rust for Windows x64, 32 interface languages, separate notification controls, Workshop-aware reminders and corrected update comparisons.
+- أول إصدار مستقر بلغة Rust مع تحكم مستقل بالإشعارات وتنبيه المجلد، وتحسين اكتشاف Workshop وتصحيح مقارنة الإصدارات.
+
 ## [2.0.0-alpha.2](release/v2.0.0-alpha.2.md) · معاينة Rust الثانية
 
 - ملف EXE مستقل مع مكتبة التشغيل، وحزمة ZIP اختيارية.

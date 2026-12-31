@@ -70,7 +70,7 @@ try {
             Write-Output "UI + scanner IPC passed ($lang)"
         }
     }
-    Copy-Item -LiteralPath 'README.md','SECURITY.md','CHANGELOG.md' -Destination $package -Force
+    Copy-Item -LiteralPath 'README.md','LANGUAGES.md','SECURITY.md','CHANGELOG.md' -Destination $package -Force
     $releaseNotes = Join-Path $package 'release'
     New-Item -ItemType Directory -Path $releaseNotes -Force | Out-Null
     Copy-Item -LiteralPath "release/v$version.md" -Destination $releaseNotes -Force

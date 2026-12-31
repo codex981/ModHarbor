@@ -1,4 +1,10 @@
-# أمان معاينة Rust وخصوصيتها
+# ModHarbor · Security and privacy
+
+Steam QR sign-in is optional. Confirm only requests you started, check the device in Steam Guard and never share a QR image. ModHarbor keeps the session in memory. Local lists, subscriptions and paths remain readable by your Windows account after sign-out.
+
+Run the app as an ordinary user. The optional elevated scanner is a separate process. Review proposed destinations and matches before approving. File digests detect transfer errors and cannot prove a mod is safe. Get releases from this repository and check the published SHA-256. Builds are unsigned. Avoid posting private paths or sign-in data in bug reports.
+
+## الأمان والخصوصية
 
 ## جلسة Steam
 
@@ -22,6 +28,6 @@
 
 ## الشبكة
 
-قد يتصل البرنامج بخدمات Steam وGitHub وصور Workshop وفق الإعدادات. الوضع المحلي يوقف بدء طلبات جديدة. قد يكتمل طلب كان قيد التنفيذ قبل التبديل. تعتمد التحديثات على بصمة الأصل المنشورة مع إصدار GitHub، ولا يُشغّل التحديث تلقائيًا. ملفات المعاينة غير موقعة. لا يوجد ضمان بانعدام الثغرات.
+قد يتصل البرنامج بخدمات Steam وGitHub وصور Workshop وفق الإعدادات. الوضع المحلي يوقف بدء طلبات جديدة. قد يكتمل طلب كان قيد التنفيذ قبل التبديل. تعتمد التحديثات على بصمة الأصل المنشورة مع إصدار GitHub، ولا يُشغّل التحديث تلقائيًا. ملفات الإصدار غير موقعة. لا يوجد ضمان بانعدام الثغرات.
 
 عند الإبلاغ عن خلل، لا ترفق رمز تسجيل الدخول أو مكتبتك الكاملة أو أسماء المجلدات الشخصية.

@@ -199,7 +199,7 @@ mod tests {
     #[test]
     fn all_locales() {
         for lang in obj(&languages()).keys() {
-            assert!(arr(&WORDS[lang]).len() >= 13);
+            assert!(arr(&WORDS[lang]).len() >= 15);
             assert!(arr(&LABELS[lang]).len() >= 155);
         }
         assert_eq!(arabic("تصفّح الورشة"), "تصفّح Workshop");

@@ -12,7 +12,9 @@
   "ستبقى الملفات واشتراكات Steam وسجل التنزيل دون تغيير.",
   "ربط مقترح",
   "إظهار العناصر المستبعدة",
-  "لم يتم تحديد مجلد المودات بعد"
+  "لم يتم تحديد مجلد المودات بعد",
+  "التذكير بمجلد المودات",
+  "يظهر عند غياب مجلد محلي للمودات إذا لم يتولَّ Steam Workshop إدارتها."
  ],
  "en": [
   "Background",
@@ -27,7 +29,9 @@
   "Files, Steam subscriptions and download history will be kept.",
   "Suggested match",
   "Restore hidden entries",
-  "No mod folder selected yet"
+  "No mod folder selected yet",
+  "Mod folder reminder",
+  "Show a reminder when a game has no local mod folder and Steam Workshop does not manage its mods."
  ],
  "ru": [
   "Фон",
@@ -42,7 +46,9 @@
   "Файлы, подписки Steam и история загрузок сохранятся.",
   "Возможное совпадение",
   "Вернуть скрытые записи",
-  "Папка модов ещё не выбрана"
+  "Папка модов ещё не выбрана",
+  "Напоминание о папке модов",
+  "Напоминать, если нет папки модов и игра не использует Steam Workshop."
  ],
  "tr": [
   "Arka plan",
@@ -57,7 +63,9 @@
   "Dosyalar, Steam abonelikleri ve indirme geçmişi korunur.",
   "Önerilen eşleşme",
   "Gizlenenleri geri getir",
-  "Mod klasörü henüz seçilmedi"
+  "Mod klasörü henüz seçilmedi",
+  "Mod klasörü hatırlatıcısı",
+  "Mod klasörü yoksa ve oyun Steam Workshop kullanmıyorsa hatırlat."
  ],
  "de": [
   "Hintergrund",
@@ -72,7 +80,9 @@
   "Dateien, Steam-Abos und Downloadverlauf bleiben erhalten.",
   "Möglicher Treffer",
   "Ausgeblendete wiederherstellen",
-  "Noch kein Mod-Ordner ausgewählt"
+  "Noch kein Mod-Ordner ausgewählt",
+  "Erinnerung an den Mod-Ordner",
+  "Erinnern, wenn der Mod-Ordner fehlt und das Spiel Steam Workshop nicht nutzt."
  ],
  "fr": [
   "Arrière-plan",
@@ -87,7 +97,9 @@
   "Fichiers, abonnements Steam et historique sont conservés.",
   "Correspondance proposée",
   "Rétablir les éléments masqués",
-  "Aucun dossier de mods sélectionné"
+  "Aucun dossier de mods sélectionné",
+  "Rappel du dossier de mods",
+  "Afficher un rappel si le dossier manque et que Steam Workshop ne gère pas les mods."
  ],
  "es": [
   "Fondo",
@@ -102,7 +114,9 @@
   "Se conservarán los archivos, las suscripciones de Steam y el historial.",
   "Coincidencia sugerida",
   "Mostrar ocultos",
-  "Aún no se ha elegido una carpeta para los mods"
+  "Aún no se ha elegido una carpeta para los mods",
+  "Aviso de carpeta de mods",
+  "Avisar si falta la carpeta y Steam Workshop no gestiona los mods."
  ],
  "pt": [
   "Fundo",
@@ -117,7 +131,9 @@
   "Os arquivos, as assinaturas Steam e o histórico serão mantidos.",
   "Correspondência sugerida",
   "Restaurar ocultos",
-  "Pasta de mods ainda não selecionada"
+  "Pasta de mods ainda não selecionada",
+  "Aviso de pasta de mods",
+  "Avisar se não houver pasta local e o Steam Workshop não gerir os mods."
  ],
  "it": [
   "Sfondo",
@@ -132,7 +148,9 @@
   "File, iscrizioni Steam e cronologia resteranno invariati.",
   "Possibile corrispondenza",
   "Ripristina nascosti",
-  "Cartella delle mod non selezionata"
+  "Cartella delle mod non selezionata",
+  "Promemoria cartella mod",
+  "Avvisa se manca la cartella e Steam Workshop non gestisce le mod."
  ],
  "zh": [
   "背景",
@@ -147,7 +165,9 @@
   "保留文件、Steam 订阅和下载记录。",
   "建议匹配",
   "恢复隐藏项目",
-  "尚未选择模组文件夹"
+  "尚未选择模组文件夹",
+  "模组文件夹提醒",
+  "游戏未使用 Steam 创意工坊且缺少本地模组文件夹时提醒我。"
  ],
  "ja": [
   "背景",
@@ -162,7 +182,9 @@
   "ファイル、Steam のサブスクリプションと履歴は保持されます。",
   "一致候補",
   "非表示の項目を戻す",
-  "Mod フォルダーが未選択です"
+  "Mod フォルダーが未選択です",
+  "MOD フォルダーの通知",
+  "Steam ワークショップを使用せず、MOD フォルダーがない場合に通知します。"
  ],
  "ko": [
   "배경",
@@ -177,7 +199,9 @@
   "파일, Steam 구독 및 다운로드 기록은 유지됩니다.",
   "추천 항목",
   "숨긴 항목 복원",
-  "모드 폴더를 선택하지 않았습니다"
+  "모드 폴더를 선택하지 않았습니다",
+  "모드 폴더 알림",
+  "Steam 창작마당을 사용하지 않고 모드 폴더가 없을 때 알립니다."
  ],
  "hi": [
   "पृष्ठभूमि",
@@ -192,7 +216,9 @@
   "फ़ाइलें, Steam सदस्यताएँ और डाउनलोड इतिहास सुरक्षित रहेंगे।",
   "संभावित मिलान",
   "छिपे आइटम वापस लाएँ",
-  "मॉड फ़ोल्डर नहीं चुना गया"
+  "मॉड फ़ोल्डर नहीं चुना गया",
+  "मॉड फ़ोल्डर की याद दिलाएँ",
+  "अगर गेम Steam Workshop का उपयोग नहीं करता और मॉड फ़ोल्डर नहीं है, तो याद दिलाएँ।"
  ],
  "id": [
   "Latar",
@@ -207,7 +233,9 @@
   "Berkas, langganan Steam, dan riwayat unduhan tetap ada.",
   "Saran kecocokan",
   "Pulihkan yang disembunyikan",
-  "Folder mod belum dipilih"
+  "Folder mod belum dipilih",
+  "Pengingat folder mod",
+  "Ingatkan bila folder mod tidak ada dan gim tidak menggunakan Steam Workshop."
  ],
  "vi": [
   "Nền",
@@ -222,7 +250,9 @@
   "Giữ lại tệp, đăng ký Steam và lịch sử tải xuống.",
   "Gợi ý khớp",
   "Khôi phục mục đã ẩn",
-  "Chưa chọn thư mục mod"
+  "Chưa chọn thư mục mod",
+  "Nhắc chọn thư mục mod",
+  "Nhắc khi thiếu thư mục mod và trò chơi không dùng Steam Workshop."
  ],
  "pl": [
   "Tło",
@@ -237,7 +267,9 @@
   "Pliki, subskrypcje Steam i historia pobierania pozostaną bez zmian.",
   "Proponowane dopasowanie",
   "Przywróć ukryte",
-  "Nie wybrano folderu modów"
+  "Nie wybrano folderu modów",
+  "Przypomnienie o folderze modów",
+  "Przypomnij, jeśli brakuje folderu modów, a gra nie korzysta ze Steam Workshop."
  ],
  "nl": [
   "Achtergrond",
@@ -252,7 +284,9 @@
   "Bestanden, Steam-abonnementen en downloadgeschiedenis blijven behouden.",
   "Voorgestelde match",
   "Verborgen items herstellen",
-  "Nog geen modmap gekozen"
+  "Nog geen modmap gekozen",
+  "Herinnering voor de modmap",
+  "Waarschuw als de modmap ontbreekt en de game geen Steam Workshop gebruikt."
  ],
  "uk": [
   "Фон",
@@ -267,7 +301,9 @@
   "Файли, підписки Steam та історія завантажень збережуться.",
   "Можливий збіг",
   "Повернути приховані",
-  "Папку модів ще не вибрано"
+  "Папку модів ще не вибрано",
+  "Нагадування про теку модів",
+  "Нагадувати, якщо немає теки модів і гра не використовує Steam Workshop."
  ],
  "fa": [
   "پس‌زمینه",
@@ -282,7 +318,9 @@
   "فایل‌ها، اشتراک‌های Steam و سابقه دانلود حفظ می‌شوند.",
   "تطابق پیشنهادی",
   "بازیابی موارد پنهان",
-  "پوشه مودها انتخاب نشده است"
+  "پوشه مودها انتخاب نشده است",
+  "یادآوری پوشهٔ مادها",
+  "اگر بازی از Steam Workshop استفاده نمی‌کند و پوشهٔ مادها وجود ندارد، یادآوری کن."
  ],
  "th": [
   "พื้นหลัง",
@@ -297,7 +335,9 @@
   "เก็บไฟล์ รายการสมัคร Steam และประวัติการดาวน์โหลดไว้",
   "รายการที่แนะนำ",
   "กู้คืนรายการที่ซ่อน",
-  "ยังไม่ได้เลือกโฟลเดอร์ม็อด"
+  "ยังไม่ได้เลือกโฟลเดอร์ม็อด",
+  "เตือนเรื่องโฟลเดอร์ม็อด",
+  "เตือนเมื่อไม่มีโฟลเดอร์ม็อดและเกมไม่ได้ใช้ Steam Workshop"
  ],
  "bn": [
   "পটভূমি",
@@ -312,7 +352,9 @@
   "ফাইল, Steam সাবস্ক্রিপশন ও ডাউনলোড ইতিহাস থাকবে।",
   "সম্ভাব্য মিল",
   "লুকানো আইটেম ফেরান",
-  "মড ফোল্ডার বাছা হয়নি"
+  "মড ফোল্ডার বাছা হয়নি",
+  "মড ফোল্ডারের অনুস্মারক",
+  "গেম Steam Workshop ব্যবহার না করলে এবং মড ফোল্ডার না থাকলে মনে করিয়ে দিন।"
  ],
  "he": [
   "רקע",
@@ -327,7 +369,9 @@
   "הקבצים, המינויים ב־Steam והיסטוריית ההורדות יישמרו.",
   "התאמה מוצעת",
   "שחזור מוסתרים",
-  "טרם נבחרה תיקיית מודים"
+  "טרם נבחרה תיקיית מודים",
+  "תזכורת לתיקיית מודים",
+  "הצגת תזכורת אם אין תיקיית מודים והמשחק אינו משתמש ב־Steam Workshop."
  ],
  "ur": [
   "پس منظر",
@@ -342,7 +386,9 @@
   "فائلیں، Steam سبسکرپشن اور ڈاؤن لوڈ ریکارڈ محفوظ رہیں گے۔",
   "ممکنہ مماثلت",
   "پوشیدہ اشیا بحال کریں",
-  "موڈز کا فولڈر منتخب نہیں کیا گیا"
+  "موڈز کا فولڈر منتخب نہیں کیا گیا",
+  "موڈ فولڈر کی یاد دہانی",
+  "جب موڈ فولڈر موجود نہ ہو اور گیم Steam Workshop استعمال نہ کرتی ہو تو یاد دلائیں۔"
  ],
  "sv": [
   "Bakgrund",
@@ -357,7 +403,9 @@
   "Filer, Steam-prenumerationer och historik sparas.",
   "Föreslagen träff",
   "Återställ dolda poster",
-  "Ingen moddmapp har valts"
+  "Ingen moddmapp har valts",
+  "Påminnelse om moddmapp",
+  "Påminn om moddmappen saknas och spelet inte använder Steam Workshop."
  ],
  "cs": [
   "Pozadí",
@@ -372,7 +420,9 @@
   "Soubory, odběry služby Steam a historie zůstanou zachovány.",
   "Navržená shoda",
   "Obnovit skryté",
-  "Složka modů není vybrána"
+  "Složka modů není vybrána",
+  "Připomenutí složky s mody",
+  "Upozornit, pokud složka chybí a hra nepoužívá Steam Workshop."
  ],
  "ro": [
   "Fundal",
@@ -387,7 +437,9 @@
   "Fișierele, abonamentele Steam și istoricul se păstrează.",
   "Potrivire sugerată",
   "Restabilește elementele ascunse",
-  "Nu ai ales un folder pentru moduri"
+  "Nu ai ales un folder pentru moduri",
+  "Memento pentru dosarul de moduri",
+  "Avertizează dacă lipsește dosarul și jocul nu folosește Steam Workshop."
  ],
  "el": [
   "Φόντο",
@@ -402,7 +454,9 @@
   "Τα αρχεία, οι συνδρομές Steam και το ιστορικό διατηρούνται.",
   "Προτεινόμενη αντιστοιχία",
   "Επαναφορά κρυφών",
-  "Δεν επιλέχθηκε φάκελος τροποποιήσεων"
+  "Δεν επιλέχθηκε φάκελος τροποποιήσεων",
+  "Υπενθύμιση φακέλου mod",
+  "Ειδοποίηση όταν λείπει ο φάκελος και το παιχνίδι δεν χρησιμοποιεί το Steam Workshop."
  ],
  "hu": [
   "Háttér",
@@ -417,7 +471,9 @@
   "A fájlok, Steam-feliratkozások és előzmények megmaradnak.",
   "Javasolt egyezés",
   "Rejtettek visszaállítása",
-  "Nincs kiválasztva modmappa"
+  "Nincs kiválasztva modmappa",
+  "Modmappa emlékeztető",
+  "Jelzés, ha hiányzik a modmappa, és a játék nem használja a Steam Workshopot."
  ],
  "da": [
   "Baggrund",
@@ -432,7 +488,9 @@
   "Filer, Steam-abonnementer og historik bevares.",
   "Foreslået match",
   "Gendan skjulte poster",
-  "Ingen modmappe valgt"
+  "Ingen modmappe valgt",
+  "Påmindelse om modmappe",
+  "Påmind, når modmappen mangler, og spillet ikke bruger Steam Workshop."
  ],
  "fi": [
   "Tausta",
@@ -447,7 +505,9 @@
   "Tiedostot, Steam-tilaukset ja lataushistoria säilyvät.",
   "Ehdotettu vastine",
   "Palauta piilotetut",
-  "Modikansiota ei ole valittu"
+  "Modikansiota ei ole valittu",
+  "Muistutus modikansiosta",
+  "Muistuta, jos modikansio puuttuu eikä peli käytä Steam Workshopia."
  ],
  "no": [
   "Bakgrunn",
@@ -462,7 +522,9 @@
   "Filer, Steam-abonnementer og historikk beholdes.",
   "Foreslått treff",
   "Gjenopprett skjulte",
-  "Ingen modmappe valgt"
+  "Ingen modmappe valgt",
+  "Påminnelse om modmappe",
+  "Varsle når modmappen mangler og spillet ikke bruker Steam Workshop."
  ],
  "ms": [
   "Latar belakang",
@@ -477,6 +539,8 @@
   "Fail, langganan Steam dan sejarah muat turun dikekalkan.",
   "Padanan disyorkan",
   "Pulihkan yang tersembunyi",
-  "Folder mod belum dipilih"
+  "Folder mod belum dipilih",
+  "Peringatan folder mod",
+  "Ingatkan jika folder mod tiada dan permainan tidak menggunakan Steam Workshop."
  ]
 }

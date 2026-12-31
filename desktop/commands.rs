@@ -23,6 +23,7 @@ fn draft(db: &mut Value, q: &Value) {
     for (from, to) in [
         ("findGames", "findGames"),
         ("alerts", "alerts"),
+        ("folderWarnings", "folderWarnings"),
         ("lite", "lite"),
         ("check", "checkOnStart"),
         ("updates", "autoApp"),
@@ -234,6 +235,24 @@ async fn check(app: &Arc<App>, id: &str) -> Result<usize> {
     crate::matching::recommend(app, id, true);
     Ok(n)
 }
+fn newer_stable(tag: &str, running: &str) -> bool {
+    fn parse(input: &str) -> Option<[u32; 3]> {
+        let mut it = input.split('.');
+        let nums = [
+            it.next()?.parse().ok()?,
+            it.next()?.parse().ok()?,
+            it.next()?.parse().ok()?,
+        ];
+        it.next().is_none().then_some(nums)
+    }
+    let (core, preview) = running
+        .split_once('-')
+        .map_or((running, false), |(v, _)| (v, true));
+    match (parse(tag), parse(core)) {
+        (Some(next), Some(current)) => next > current || (preview && next == current),
+        _ => false,
+    }
+}
 async fn releases(app: &App) -> Result<Value> {
     app.lock().online()?;
     let v: Value = app
@@ -246,8 +265,7 @@ async fn releases(app: &App) -> Result<Value> {
         .await?;
     let rows=arr(&v).iter().filter(|r|!flag(r,"draft")&&!flag(r,"prerelease")).map(|r|{
         let tag=s(r,"tag_name").trim_start_matches('v');
-        let version:Vec<_>=tag.split('.').filter_map(|t|t.parse::<u32>().ok()).collect();
-        let newer=version.len()==3&&version.as_slice()>=[2,0,0].as_slice();
+        let newer=newer_stable(tag,env!("CARGO_PKG_VERSION"));
         let asset=arr(&r["assets"]).iter().find(|a|s(a,"name").ends_with(".exe")&&s(a,"digest").starts_with("sha256:"));
         json!({"tag":r["tag_name"],"date":r["published_at"],"body":s(r,"body"),"newer":newer,"asset":asset})
     }).collect();
@@ -694,7 +712,14 @@ fn local(app: &App, q: &Value) -> Result<Value> {
         "preference" => {
             if matches!(
                 id,
-                "theme" | "accent" | "pictures" | "lite" | "compatibility" | "alerts" | "findGames"
+                "theme"
+                    | "accent"
+                    | "pictures"
+                    | "lite"
+                    | "compatibility"
+                    | "alerts"
+                    | "folderWarnings"
+                    | "findGames"
             ) {
                 draft(&mut st.db, &json!({(id):q["value"]}));
                 if id == "findGames" && value {
@@ -991,18 +1016,27 @@ fn local(app: &App, q: &Value) -> Result<Value> {
 mod tests {
     use super::*;
     #[test]
+    fn compare_stable_releases() {
+        assert!(!newer_stable("2.0.0", "2.0.0"));
+        assert!(newer_stable("2.0.0", "2.0.0-alpha.2"));
+        assert!(newer_stable("2.10.0", "2.9.0"));
+        assert!(!newer_stable("2.0.0", "2.1.0-alpha.1"));
+        assert!(!newer_stable("2.x.3.4", "2.0.0"));
+    }
+    #[test]
     fn first_run_choices_persist_independently() {
         let tmp = tempfile::tempdir().unwrap();
         let mut st = State::open(tmp.path().into()).unwrap();
         draft(
             &mut st.db,
-            &json!({"theme":"black","accent":"violet","findGames":false,"compatibility":false,"check":true}),
+            &json!({"theme":"black","accent":"violet","findGames":false,"compatibility":false,"check":true,"alerts":false,"folderWarnings":false}),
         );
         st.db["setupDone"] = json!(true);
         st.save().unwrap();
         let st = State::open(tmp.path().into()).unwrap();
         assert!(flag(&st.db, "setupDone") && flag(&st.db, "checkOnStart"));
         assert!(!flag(&st.db, "compatibility") && !flag(&st.db, "findGames"));
+        assert!(!flag(&st.db, "folderWarnings") && !flag(&st.db, "alerts"));
         assert_eq!(st.db["theme"], "black");
         assert_eq!(st.db["accent"], "violet");
     }
