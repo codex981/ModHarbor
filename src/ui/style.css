@@ -365,3 +365,11 @@ html.bright :is(.sidebottom,.toolbar,.gamebody) small{color:var(--weak)}
 dialog summary{cursor:pointer;color:var(--accent)}
 #extConsent{flex:none}
 @media(max-height:760px){aside{overflow-y:auto}aside nav button{min-height:36px;padding-block:6px}}
+.feedRows .row{margin-block:10px;padding:13px}
+.feedRows .grow{min-width:min(100%,270px);overflow-wrap:anywhere}
+.feedRows .actions{margin-top:9px}
+#providerStatus:empty{display:none}
+#externalCatalog,#feedResults{scroll-margin-block-start:16px}
+.external .inset input,dialog .inset input{color:var(--fg)}
+#catalogMatches{min-height:120px}
+#catalogMatches b{overflow-wrap:anywhere}

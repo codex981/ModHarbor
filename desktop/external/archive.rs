@@ -112,6 +112,44 @@ fn layout(root: &Path, files: &[(usize, PathBuf)], manual: bool) -> Result<Layou
     if has("ModuleConfig.xml") || has("installer.xml") {
         bail!("@23")
     }
+    // Original Hollow Knight mods run through the Hollow Knight Modding API, not BepInEx.
+    for data in ["hollow_knight_Data", "Hollow Knight_Data"] {
+        let managed = root.join(data).join("Managed");
+        if !folder(root, &format!("{data}/Managed")) {
+            continue;
+        }
+        ensure!(
+            !has("winhttp.dll") && !has("Assembly-CSharp.dll") && any("dll"),
+            "@23"
+        );
+        let first = files.iter().find(|(_, p)| ext(p) == "dll").unwrap();
+        let name = first
+            .1
+            .file_stem()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .to_string();
+        ensure!(safe_name(&name), "@16");
+        // Preserve complete mod subdirectories when present, and wrap loose DLLs.
+        let common = files
+            .iter()
+            .all(|(_, p)| p.components().count() > 1 && p.iter().next() == first.1.iter().next());
+        for (i, p) in files {
+            let rel = if let Some(inside) = from(p, "Mods") {
+                if inside.components().count() > 1 {
+                    inside
+                } else {
+                    Path::new(&name).join(inside)
+                }
+            } else if common {
+                p.clone()
+            } else {
+                Path::new(&name).join(p)
+            };
+            rows.push((*i, rel))
+        }
+        return Ok(("Hollow Knight · Modding API", managed.join("Mods"), rows));
+    }
     if has("winhttp.dll")
         && files
             .iter()
@@ -280,7 +318,19 @@ fn layout(root: &Path, files: &[(usize, PathBuf)], manual: bool) -> Result<Layou
                 rows.push((*i, p.to_owned()))
             }
         }
-        return Ok(("BepInEx", root.join("BepInEx/plugins"), rows));
+        let silk = [
+            "Hollow Knight Silksong_Data",
+            "Silksong_Data",
+            "hollow_knight_silksong_Data",
+        ]
+        .iter()
+        .any(|p| folder(root, p));
+        let kind = if silk {
+            "Silksong · BepInEx"
+        } else {
+            "BepInEx"
+        };
+        return Ok((kind, root.join("BepInEx/plugins"), rows));
     }
     if folder(root, "MelonLoader") && any("dll") {
         for (i, p) in files {
@@ -315,19 +365,9 @@ fn destination(root: &Path, rel: &Path, home: &Path) -> Result<PathBuf> {
     );
     Ok(path)
 }
-pub fn plan(
-    mut source: fs::File,
-    root: &Path,
-    home: &Path,
-    title: String,
-    deps: Vec<String>,
-    manual: bool,
-) -> Result<Plan> {
-    ensure!(
-        root.is_dir() && source.metadata()?.len() <= remote::MAX,
-        "@16"
-    );
-    valid_root(root, home).map_err(|_| anyhow!("@16"))?;
+type CheckedZip = (ZipArchive<fs::File>, Vec<(usize, PathBuf)>);
+pub(super) fn validate(mut source: fs::File) -> Result<CheckedZip> {
+    ensure!(source.metadata()?.len() <= remote::MAX, "@16");
     source.rewind()?;
     let mut zip = ZipArchive::new(source).map_err(|_| anyhow!("@16"))?;
     ensure!(zip.len() <= 6000, "@16");
@@ -360,12 +400,28 @@ pub fn plan(
         }
     }
     ensure!(size > 0 && !files.is_empty(), "@16");
+    Ok((zip, files))
+}
+pub fn plan(
+    source: fs::File,
+    root: &Path,
+    home: &Path,
+    title: String,
+    deps: Vec<String>,
+    manual: bool,
+) -> Result<Plan> {
+    ensure!(
+        root.is_dir() && source.metadata()?.len() <= remote::MAX,
+        "@16"
+    );
+    valid_root(root, home).map_err(|_| anyhow!("@16"))?;
+    let (mut zip, files) = validate(source)?;
     let (kind, target, rows) = layout(root, &files, manual)?;
     let mut entries = Vec::new();
     let mut paths = Vec::new();
     let mut code = false;
     let mut unpacked = 0;
-    seen.clear();
+    let mut seen = HashSet::new();
     for (idx, rel) in rows {
         inspect(&rel)?;
         ensure!(

@@ -147,3 +147,23 @@ fn loader_keeps_only_windows_files() {
     );
     assert!(p.code);
 }
+#[test]
+fn separate_unity_games() {
+    let d = tempfile::tempdir().unwrap();
+    let root = d.path();
+    fs::create_dir_all(root.join("hollow_knight_Data/Managed")).unwrap();
+    let p = prepare(root, &["QuickMap.dll", "assets/icon.png"]).unwrap();
+    assert_eq!(p.target, root.join("hollow_knight_Data/Managed/Mods"));
+    assert_eq!(p.paths[0], PathBuf::from("QuickMap/QuickMap.dll"));
+    assert!(prepare(root, &["Assembly-CSharp.dll"]).is_err());
+    let d = tempfile::tempdir().unwrap();
+    let root = d.path();
+    fs::create_dir(root.join("Hollow Knight Silksong_Data")).unwrap();
+    fs::write(root.join("Hollow Knight Silksong.exe"), []).unwrap();
+    assert!(prepare(root, &["Tool.dll"]).is_err());
+    fs::create_dir_all(root.join("BepInEx/core")).unwrap();
+    let p = prepare(root, &["plugins/Tool.dll"]).unwrap();
+    assert_eq!(p.kind, "Silksong · BepInEx");
+    assert_eq!(p.target, root.join("BepInEx/plugins"));
+    assert_eq!(p.paths[0], PathBuf::from("Tool.dll"));
+}

@@ -176,6 +176,7 @@ pub fn serve(app: &App, path: &str) -> Response<Cow<'static, [u8]>> {
                 "features.js" => include_str!("../src/ui/features.js"),
                 "flow.js" => include_str!("../src/ui/flow.js"),
                 "library.ui.js" => include_str!("../src/ui/library.ui.js"),
+                "discover.js" => include_str!("../src/ui/discover.js"),
                 "external.js" => include_str!("../src/ui/external.js"),
                 "tools.js" => include_str!("../src/ui/tools.js"),
                 _ => "",
@@ -200,7 +201,7 @@ mod tests {
     #[test]
     fn all_locales() {
         for lang in obj(&languages()).keys() {
-            assert!(arr(&WORDS[lang]).len() >= 26);
+            assert!(arr(&WORDS[lang]).len() >= 32);
             assert!(arr(&LABELS[lang]).len() >= 155);
         }
         assert_eq!(arabic("تصفّح الورشة"), "تصفّح Workshop");

@@ -1,5 +1,10 @@
 # سجل ModHarbor
 
+## [2.1.0-alpha.2](release/v2.1.0-alpha.2.md) · Test branch / فرع الاختبار
+
+- Search Steam without adding or installing a game. Browse ModLinks and Silksong packages or save downloads from provider windows for later review.
+- البحث قبل تثبيت اللعبة، وفهرسان للمودات، وتنزيل مسبق للحزم مع مراجعة المسار عند التثبيت.
+
 ## [2.1.0-alpha.1](release/v2.1.0-alpha.1.md) · Test branch / فرع الاختبار
 
 - Public ZIP downloads, local imports, dependency links, game-specific destinations, install history and same-session undo.

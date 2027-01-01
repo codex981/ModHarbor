@@ -25,7 +25,13 @@
   "استخدم ملف ZIP محليًا للمواقع الأخرى",
   "تحقق من مجلد اللعبة وأداة تحميل المودات وبنية الحزمة",
   "تغيّر الملف أو تعذّر الوصول إليه",
-  "أكمل العملية الحالية أولًا"
+  "أكمل العملية الحالية أولًا",
+  "البحث عن لعبة",
+  "حفظ للتثبيت لاحقًا",
+  "الحزم المحفوظة",
+  "تصفّح المودات",
+  "ابدأ التنزيل من الموقع وأبقِ نافذته مفتوحة حتى يكتمل.",
+  "حذف الحزمة المحفوظة؟"
  ],
  "en": [
   "Background",
@@ -53,7 +59,13 @@
   "Use a local ZIP for other sites",
   "Check the game folder, loader and package layout",
   "File changed or unavailable",
-  "Finish the current operation first"
+  "Finish the current operation first",
+  "Search for a game",
+  "Save for later",
+  "Saved packages",
+  "Browse mods",
+  "Start the download on the site. Keep the window open until it finishes.",
+  "Delete the saved package?"
  ],
  "ru": [
   "Фон",
@@ -81,7 +93,13 @@
   "Для других сайтов выберите локальный ZIP",
   "Проверьте папку игры, загрузчик и структуру пакета",
   "Файл изменён или недоступен",
-  "Сначала завершите текущую операцию"
+  "Сначала завершите текущую операцию",
+  "Найти игру",
+  "Сохранить на потом",
+  "Сохранённые пакеты",
+  "Обзор модов",
+  "Начните загрузку на сайте и не закрывайте окно до её завершения.",
+  "Удалить сохранённый пакет?"
  ],
  "tr": [
   "Arka plan",
@@ -109,7 +127,13 @@
   "Diğer siteler için yerel ZIP seçin",
   "Oyun klasörünü, yükleyiciyi ve paketi kontrol edin",
   "Dosya değişti veya kullanılamıyor",
-  "Önce mevcut işlemi bitirin"
+  "Önce mevcut işlemi bitirin",
+  "Oyun ara",
+  "Daha sonra yüklemek için kaydet",
+  "Kaydedilen paketler",
+  "Modlara göz at",
+  "İndirmeyi siteden başlatın ve bitene kadar pencereyi açık tutun.",
+  "Kaydedilen paket silinsin mi?"
  ],
  "de": [
   "Hintergrund",
@@ -137,7 +161,13 @@
   "Für andere Seiten lokale ZIP wählen",
   "Spielordner, Loader und Paketstruktur prüfen",
   "Datei geändert oder nicht verfügbar",
-  "Aktuellen Vorgang zuerst abschließen"
+  "Aktuellen Vorgang zuerst abschließen",
+  "Spiel suchen",
+  "Für später speichern",
+  "Gespeicherte Pakete",
+  "Mods durchsuchen",
+  "Download auf der Website starten und das Fenster bis zum Abschluss offen lassen.",
+  "Gespeichertes Paket löschen?"
  ],
  "fr": [
   "Arrière-plan",
@@ -165,7 +195,13 @@
   "Pour les autres sites, utilisez un ZIP local",
   "Vérifiez le dossier du jeu, le chargeur et le contenu du paquet",
   "Fichier modifié ou indisponible",
-  "Terminez d’abord l’opération en cours"
+  "Terminez d’abord l’opération en cours",
+  "Rechercher un jeu",
+  "Enregistrer pour plus tard",
+  "Paquets enregistrés",
+  "Parcourir les mods",
+  "Lancez le téléchargement sur le site. Laissez la fenêtre ouverte jusqu’à la fin.",
+  "Supprimer le paquet enregistré ?"
  ],
  "es": [
   "Fondo",
@@ -193,7 +229,13 @@
   "Usa un ZIP local para otros sitios",
   "Revisa la carpeta del juego, el cargador y el paquete",
   "Archivo modificado o no disponible",
-  "Termina la operación actual"
+  "Termina la operación actual",
+  "Buscar un juego",
+  "Guardar para después",
+  "Paquetes guardados",
+  "Explorar mods",
+  "Inicia la descarga en el sitio y deja la ventana abierta hasta que termine.",
+  "¿Eliminar el paquete guardado?"
  ],
  "pt": [
   "Fundo",
@@ -221,7 +263,13 @@
   "Para outros sites, use um ZIP local",
   "Verifique a pasta do jogo, o carregador e o pacote",
   "Arquivo alterado ou indisponível",
-  "Conclua a operação atual"
+  "Conclua a operação atual",
+  "Pesquisar jogo",
+  "Guardar para depois",
+  "Pacotes guardados",
+  "Explorar mods",
+  "Inicie o download no site e deixe a janela aberta até terminar.",
+  "Excluir o pacote guardado?"
  ],
  "it": [
   "Sfondo",
@@ -249,7 +297,13 @@
   "Per altri siti usa uno ZIP locale",
   "Controlla cartella di gioco, caricatore e pacchetto",
   "File modificato o non disponibile",
-  "Completa prima l’operazione corrente"
+  "Completa prima l’operazione corrente",
+  "Cerca gioco",
+  "Salva per dopo",
+  "Pacchetti salvati",
+  "Sfoglia mod",
+  "Avvia il download sul sito e lascia la finestra aperta fino al termine.",
+  "Eliminare il pacchetto salvato?"
  ],
  "zh": [
   "背景",
@@ -277,7 +331,13 @@
   "其他网站请使用本地 ZIP",
   "检查游戏目录、加载器和包结构",
   "文件已更改或不可用",
-  "请先完成当前操作"
+  "请先完成当前操作",
+  "搜索游戏",
+  "保存以便稍后安装",
+  "已保存的包",
+  "浏览模组",
+  "在网站上开始下载，完成前请勿关闭窗口。",
+  "删除已保存的包？"
  ],
  "ja": [
   "背景",
@@ -305,7 +365,13 @@
   "他のサイトはローカル ZIP を使用",
   "ゲームフォルダー、ローダー、パッケージ構成を確認してください",
   "ファイルが変更されたか使用できません",
-  "先に現在の操作を完了してください"
+  "先に現在の操作を完了してください",
+  "ゲームを検索",
+  "後でインストール",
+  "保存済みパッケージ",
+  "MOD を探す",
+  "サイトでダウンロードを開始し、完了するまでウィンドウを開いたままにしてください。",
+  "保存済みのパッケージを削除しますか？"
  ],
  "ko": [
   "배경",
@@ -333,7 +399,13 @@
   "다른 사이트는 로컬 ZIP 사용",
   "게임 폴더, 로더, 패키지 구조를 확인하세요",
   "파일 변경 또는 사용 불가",
-  "현재 작업부터 완료하세요"
+  "현재 작업부터 완료하세요",
+  "게임 검색",
+  "나중에 설치하도록 저장",
+  "저장된 패키지",
+  "모드 탐색",
+  "사이트에서 다운로드를 시작하고 완료될 때까지 창을 열어 두세요.",
+  "저장된 패키지를 삭제할까요?"
  ],
  "hi": [
   "पृष्ठभूमि",
@@ -361,7 +433,13 @@
   "अन्य साइटों के लिए स्थानीय ZIP चुनें",
   "गेम फ़ोल्डर, लोडर और पैकेज जाँचें",
   "फ़ाइल बदली है या उपलब्ध नहीं है",
-  "पहले मौजूदा काम पूरा करें"
+  "पहले मौजूदा काम पूरा करें",
+  "गेम खोजें",
+  "बाद के लिए सहेजें",
+  "सहेजे गए पैकेज",
+  "मॉड देखें",
+  "साइट पर डाउनलोड शुरू करें। पूरा होने तक विंडो खुली रखें।",
+  "सहेजा गया पैकेज हटाएँ?"
  ],
  "id": [
   "Latar",
@@ -389,7 +467,13 @@
   "Gunakan ZIP lokal untuk situs lain",
   "Periksa folder gim, pemuat, dan paket",
   "Berkas berubah atau tidak tersedia",
-  "Selesaikan operasi saat ini"
+  "Selesaikan operasi saat ini",
+  "Cari gim",
+  "Simpan untuk nanti",
+  "Paket tersimpan",
+  "Jelajahi mod",
+  "Mulai unduhan di situs dan biarkan jendela terbuka hingga selesai.",
+  "Hapus paket tersimpan?"
  ],
  "vi": [
   "Nền",
@@ -417,7 +501,13 @@
   "Dùng ZIP cục bộ cho các trang khác",
   "Kiểm tra thư mục trò chơi, trình nạp và gói",
   "Tệp đã thay đổi hoặc không khả dụng",
-  "Hoàn tất thao tác hiện tại"
+  "Hoàn tất thao tác hiện tại",
+  "Tìm trò chơi",
+  "Lưu để cài sau",
+  "Gói đã lưu",
+  "Duyệt mod",
+  "Bắt đầu tải trên trang web và giữ cửa sổ mở đến khi tải xong.",
+  "Xóa gói đã lưu?"
  ],
  "pl": [
   "Tło",
@@ -445,7 +535,13 @@
   "Dla innych stron użyj lokalnego ZIP",
   "Sprawdź folder gry, program ładujący i paczkę",
   "Plik zmieniony lub niedostępny",
-  "Najpierw zakończ bieżącą operację"
+  "Najpierw zakończ bieżącą operację",
+  "Znajdź grę",
+  "Zapisz na później",
+  "Zapisane pakiety",
+  "Przeglądaj mody",
+  "Rozpocznij pobieranie na stronie i nie zamykaj okna do jego zakończenia.",
+  "Usunąć zapisany pakiet?"
  ],
  "nl": [
   "Achtergrond",
@@ -473,7 +569,13 @@
   "Gebruik lokale ZIP voor andere sites",
   "Controleer de gamemap, lader en het pakket",
   "Bestand gewijzigd of niet beschikbaar",
-  "Voltooi eerst de huidige bewerking"
+  "Voltooi eerst de huidige bewerking",
+  "Game zoeken",
+  "Bewaren voor later",
+  "Opgeslagen pakketten",
+  "Mods bekijken",
+  "Start de download op de site en laat het venster open totdat deze klaar is.",
+  "Opgeslagen pakket verwijderen?"
  ],
  "uk": [
   "Фон",
@@ -501,7 +603,13 @@
   "Для інших сайтів виберіть локальний ZIP",
   "Перевірте теку гри, завантажувач і пакет",
   "Файл змінено або недоступний",
-  "Спершу завершіть поточну операцію"
+  "Спершу завершіть поточну операцію",
+  "Знайти гру",
+  "Зберегти на потім",
+  "Збережені пакети",
+  "Переглянути моди",
+  "Почніть завантаження на сайті та залиште вікно відкритим до завершення.",
+  "Видалити збережений пакет?"
  ],
  "fa": [
   "پس‌زمینه",
@@ -529,7 +637,13 @@
   "برای سایت‌های دیگر ZIP محلی را انتخاب کنید",
   "پوشه بازی، بارگذار و بسته را بررسی کنید",
   "فایل تغییر کرده یا در دسترس نیست",
-  "عملیات فعلی را تمام کنید"
+  "عملیات فعلی را تمام کنید",
+  "جستجوی بازی",
+  "ذخیره برای بعد",
+  "بسته‌های ذخیره‌شده",
+  "مرور مادها",
+  "دانلود را در سایت شروع کنید و پنجره را تا پایان باز نگه دارید.",
+  "بستهٔ ذخیره‌شده حذف شود؟"
  ],
  "th": [
   "พื้นหลัง",
@@ -557,7 +671,13 @@
   "ใช้ ZIP ในเครื่องสำหรับเว็บอื่น",
   "ตรวจสอบโฟลเดอร์เกม ตัวโหลด และแพ็กเกจ",
   "ไฟล์เปลี่ยนหรือไม่พร้อมใช้งาน",
-  "ทำงานปัจจุบันให้เสร็จก่อน"
+  "ทำงานปัจจุบันให้เสร็จก่อน",
+  "ค้นหาเกม",
+  "บันทึกไว้ติดตั้งภายหลัง",
+  "แพ็กเกจที่บันทึกไว้",
+  "ดูม็อด",
+  "เริ่มดาวน์โหลดบนเว็บไซต์และเปิดหน้าต่างไว้จนเสร็จ",
+  "ลบแพ็กเกจที่บันทึกไว้หรือไม่"
  ],
  "bn": [
   "পটভূমি",
@@ -585,7 +705,13 @@
   "অন্য সাইটের জন্য স্থানীয় ZIP নিন",
   "গেম ফোল্ডার, লোডার ও প্যাকেজ পরীক্ষা করুন",
   "ফাইল পরিবর্তিত বা অনুপলব্ধ",
-  "আগে বর্তমান কাজ শেষ করুন"
+  "আগে বর্তমান কাজ শেষ করুন",
+  "গেম খুঁজুন",
+  "পরে ইনস্টলের জন্য রাখুন",
+  "সংরক্ষিত প্যাকেজ",
+  "মড দেখুন",
+  "সাইটে ডাউনলোড শুরু করে শেষ না হওয়া পর্যন্ত উইন্ডো খোলা রাখুন।",
+  "সংরক্ষিত প্যাকেজ মুছবেন?"
  ],
  "he": [
   "רקע",
@@ -613,7 +739,13 @@
   "לאתרים אחרים השתמשו בקובץ ZIP מקומי",
   "בדקו את תיקיית המשחק, הטוען והחבילה",
   "הקובץ השתנה או אינו זמין",
-  "סיימו תחילה את הפעולה הנוכחית"
+  "סיימו תחילה את הפעולה הנוכחית",
+  "חיפוש משחק",
+  "שמירה למועד מאוחר יותר",
+  "חבילות שמורות",
+  "עיון במודים",
+  "התחילו את ההורדה באתר והשאירו את החלון פתוח עד לסיום.",
+  "למחוק את החבילה השמורה?"
  ],
  "ur": [
   "پس منظر",
@@ -641,7 +773,13 @@
   "دوسری سائٹس کے لیے مقامی ZIP استعمال کریں",
   "گیم فولڈر، لوڈر اور پیکیج چیک کریں",
   "فائل تبدیل ہو گئی یا دستیاب نہیں",
-  "پہلے موجودہ کام مکمل کریں"
+  "پہلے موجودہ کام مکمل کریں",
+  "گیم تلاش کریں",
+  "بعد کے لیے محفوظ کریں",
+  "محفوظ پیکیج",
+  "موڈز دیکھیں",
+  "سائٹ پر ڈاؤن لوڈ شروع کریں اور مکمل ہونے تک ونڈو کھلی رکھیں۔",
+  "محفوظ پیکیج حذف کریں؟"
  ],
  "sv": [
   "Bakgrund",
@@ -669,7 +807,13 @@
   "Använd lokal ZIP för andra webbplatser",
   "Kontrollera spelmapp, laddare och paket",
   "Filen ändrad eller otillgänglig",
-  "Slutför pågående åtgärd först"
+  "Slutför pågående åtgärd först",
+  "Sök efter ett spel",
+  "Spara till senare",
+  "Sparade paket",
+  "Bläddra bland moddar",
+  "Starta nedladdningen på sidan och håll fönstret öppet tills den är klar.",
+  "Ta bort sparat paket?"
  ],
  "cs": [
   "Pozadí",
@@ -697,7 +841,13 @@
   "Pro jiné weby použijte místní ZIP",
   "Zkontrolujte složku hry, zavaděč a balíček",
   "Soubor změněn nebo nedostupný",
-  "Nejdřív dokončete aktuální operaci"
+  "Nejdřív dokončete aktuální operaci",
+  "Najít hru",
+  "Uložit na později",
+  "Uložené balíčky",
+  "Procházet mody",
+  "Začněte stahování na webu a nechte okno otevřené až do dokončení.",
+  "Smazat uložený balíček?"
  ],
  "ro": [
   "Fundal",
@@ -725,7 +875,13 @@
   "Folosește ZIP local pentru alte site-uri",
   "Verifică dosarul jocului, încărcătorul și pachetul",
   "Fișier modificat sau indisponibil",
-  "Finalizează operația curentă"
+  "Finalizează operația curentă",
+  "Caută un joc",
+  "Salvează pentru mai târziu",
+  "Pachete salvate",
+  "Răsfoiește moduri",
+  "Începe descărcarea pe site și lasă fereastra deschisă până la final.",
+  "Ștergi pachetul salvat?"
  ],
  "el": [
   "Φόντο",
@@ -753,7 +909,13 @@
   "Για άλλους ιστότοπους επιλέξτε τοπικό ZIP",
   "Ελέγξτε φάκελο παιχνιδιού, φορτωτή και πακέτο",
   "Το αρχείο άλλαξε ή δεν είναι διαθέσιμο",
-  "Ολοκληρώστε την τρέχουσα ενέργεια"
+  "Ολοκληρώστε την τρέχουσα ενέργεια",
+  "Αναζήτηση παιχνιδιού",
+  "Αποθήκευση για αργότερα",
+  "Αποθηκευμένα πακέτα",
+  "Περιήγηση στα mod",
+  "Ξεκινήστε τη λήψη στον ιστότοπο και κρατήστε το παράθυρο ανοιχτό μέχρι να ολοκληρωθεί.",
+  "Διαγραφή αποθηκευμένου πακέτου;"
  ],
  "hu": [
   "Háttér",
@@ -781,7 +943,13 @@
   "Más oldalakhoz használj helyi ZIP-et",
   "Ellenőrizd a játékmappát, a betöltőt és a csomagot",
   "A fájl megváltozott vagy nem érhető el",
-  "Előbb fejezd be az aktuális műveletet"
+  "Előbb fejezd be az aktuális műveletet",
+  "Játék keresése",
+  "Mentés későbbre",
+  "Mentett csomagok",
+  "Modok böngészése",
+  "Indítsd el a letöltést a webhelyen, az ablakot hagyd nyitva a befejezésig.",
+  "Törlöd a mentett csomagot?"
  ],
  "da": [
   "Baggrund",
@@ -809,7 +977,13 @@
   "Brug lokal ZIP til andre websteder",
   "Kontrollér spilmappe, indlæser og pakke",
   "Filen er ændret eller utilgængelig",
-  "Afslut først den igangværende handling"
+  "Afslut først den igangværende handling",
+  "Søg efter spil",
+  "Gem til senere",
+  "Gemte pakker",
+  "Gennemse mods",
+  "Start download på siden, og hold vinduet åbent, indtil den er færdig.",
+  "Slet gemt pakke?"
  ],
  "fi": [
   "Tausta",
@@ -837,7 +1011,13 @@
   "Käytä muille sivustoille paikallista ZIP-tiedostoa",
   "Tarkista pelikansio, lataaja ja paketti",
   "Tiedosto muuttui tai ei ole käytettävissä",
-  "Viimeistele ensin nykyinen toiminto"
+  "Viimeistele ensin nykyinen toiminto",
+  "Hae peliä",
+  "Tallenna myöhemmäksi",
+  "Tallennetut paketit",
+  "Selaa modeja",
+  "Aloita lataus sivustolla. Pidä ikkuna auki latauksen loppuun asti.",
+  "Poistetaanko tallennettu paketti?"
  ],
  "no": [
   "Bakgrunn",
@@ -865,7 +1045,13 @@
   "Bruk lokal ZIP for andre nettsteder",
   "Sjekk spillmappe, laster og pakke",
   "Filen er endret eller utilgjengelig",
-  "Fullfør nåværende handling først"
+  "Fullfør nåværende handling først",
+  "Søk etter spill",
+  "Lagre til senere",
+  "Lagrede pakker",
+  "Bla gjennom modifikasjoner",
+  "Start nedlastingen på nettstedet og la vinduet stå åpent til den er ferdig.",
+  "Slette lagret pakke?"
  ],
  "ms": [
   "Latar belakang",
@@ -893,6 +1079,12 @@
   "Gunakan ZIP setempat untuk laman lain",
   "Semak folder permainan, pemuat dan pakej",
   "Fail berubah atau tidak tersedia",
-  "Selesaikan operasi semasa dahulu"
+  "Selesaikan operasi semasa dahulu",
+  "Cari permainan",
+  "Simpan untuk kemudian",
+  "Pakej disimpan",
+  "Semak imbas mod",
+  "Mulakan muat turun di laman web dan biarkan tetingkap terbuka hingga selesai.",
+  "Padam pakej yang disimpan?"
  ]
 }

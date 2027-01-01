@@ -482,6 +482,9 @@ pub async fn handle(app: &Arc<App>, q: &Value) -> Result<Value> {
             {
                 let mut st = app.lock();
                 if action == "offline" {
+                    if value {
+                        let _ = app.proxy.send_event(Message::CloseProvider);
+                    }
                     st.db["offline"] = json!(value)
                 }
                 if action == "signOut" || value {
@@ -509,6 +512,13 @@ pub async fn handle(app: &Arc<App>, q: &Value) -> Result<Value> {
         "sync" => sync(app),
         "releases" => return releases(app).await,
         "upgrade" => return Ok(json!(upgrade(app, &releases(app).await?[0], false).await?)),
+        "lookupGame" => {
+            ensure!(app_id(id), "رقم اللعبة غير صالح.");
+            let name = steam::lookup(app, id)
+                .await
+                .unwrap_or_else(|_| format!("Steam #{id}"));
+            return Ok(new_game(id, &name));
+        }
         "search" => {
             let res = steam::search(app, s(q, "text")).await?;
             app.lock().search = res.clone();

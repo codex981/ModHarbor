@@ -93,7 +93,7 @@ fn toggle(v: &mut Value, key: &str, on: bool) {
     }
 }
 fn initial() -> Value {
-    json!({"games":{},"mods":{},"externalLog":[],"history":[],"restorePoints":[],"queue":[],"hidden":[],"pinned":[],"defaultPaths":[],"lists":[],"language":ui::locale(),"theme":"black","accent":"violet","pictures":"full","alerts":true,"folderWarnings":true,"compatibility":true,"findGames":true,"checkOnStart":false,"lite":false,"offline":false,"autoApp":false,"autoMods":false,"setupDone":false,"lastCheck":0})
+    json!({"games":{},"mods":{},"packages":[],"externalLog":[],"history":[],"restorePoints":[],"queue":[],"hidden":[],"pinned":[],"defaultPaths":[],"lists":[],"language":ui::locale(),"theme":"black","accent":"violet","pictures":"full","alerts":true,"folderWarnings":true,"compatibility":true,"findGames":true,"checkOnStart":false,"lite":false,"offline":false,"autoApp":false,"autoMods":false,"setupDone":false,"lastCheck":0})
 }
 #[derive(Default)]
 struct State {
@@ -195,6 +195,9 @@ impl State {
     }
 }
 enum Message {
+    Provider(external::portal::Request),
+    ProviderLink(u8, String),
+    CloseProvider,
     Data(String),
     Reload,
     Reset,
@@ -375,10 +378,46 @@ fn launch(smoke: bool, test_lang: &str) -> Result<()> {
             }
         });
     }
-    event_loop.run(move |event, _, flow| {
+    let mut panel: Option<external::portal::Panel> = None;
+    event_loop.run(move |event, target, flow| {
         let _keep_alive = &runtime;
         *flow = ControlFlow::Wait;
         match event {
+            Event::UserEvent(Message::Provider(req)) => {
+                if (smoke && req.site == 0) || (!smoke && app.lock().online().is_ok()) {
+                    if let Some(ref p) = panel {
+                        p.window.set_focus();
+                        external::portal::report(&app, anyhow!("@25"));
+                    } else {
+                        match external::portal::open(
+                            target,
+                            app.clone(),
+                            runtime.handle().clone(),
+                            req,
+                        ) {
+                            Ok(p) => panel = Some(p),
+                            Err(_) => external::portal::report(&app, anyhow!("@21")),
+                        }
+                    }
+                }
+            }
+            Event::UserEvent(Message::ProviderLink(site, url)) => {
+                if let Some(p) = panel.as_ref().filter(|p| p.site == site) {
+                    let _ = p.web.load_url(&url);
+                }
+            }
+            Event::UserEvent(Message::CloseProvider) => {
+                panel = None;
+            }
+            Event::WindowEvent {
+                event: WindowEvent::CloseRequested,
+                window_id,
+                ..
+            } if window_id != window.id() => {
+                if panel.as_ref().is_some_and(|p| p.window.id() == window_id) {
+                    panel = None;
+                }
+            }
             Event::UserEvent(Message::Data(v)) => {
                 if let Some(web) = &view {
                     let _ = web.evaluate_script(&format!("window.receive?.({v});"));
@@ -390,6 +429,7 @@ fn launch(smoke: bool, test_lang: &str) -> Result<()> {
                 }
             }
             Event::UserEvent(Message::Done(ok)) if smoke => {
+                drop(panel.take());
                 drop(view.take());
                 let _ = fs::remove_dir_all(&home);
                 std::process::exit(if ok { 0 } else { 2 })
@@ -399,11 +439,12 @@ fn launch(smoke: bool, test_lang: &str) -> Result<()> {
             }
             Event::LoopDestroyed => ui::balloon(&window, None),
             Event::UserEvent(Message::Reset) => {
+                panel = None;
                 drop(view.take());
                 for f in ["library.json", "library.bak"] {
                     let _ = fs::remove_file(home.join(f));
                 }
-                for d in ["Partial", "Browser", "Updates"] {
+                for d in ["Partial", "Browser", "Updates", "Providers"] {
                     let p = home.join(d);
                     if scan::ordinary(&p) {
                         let _ = fs::remove_dir_all(p);

@@ -112,6 +112,25 @@ pub fn resolve(app: &str, path: &Path) -> PathBuf {
     ) {
         return path.into();
     }
+    if app == "367520" {
+        for folder in ["hollow_knight_Data", "Hollow Knight_Data"] {
+            if local_dir(&path.join(folder).join("Managed")) {
+                return path.join(folder).join("Managed/Mods");
+            }
+        }
+    }
+    if app == "1030300"
+        && (local_dir(&path.join("BepInEx/core"))
+            || [
+                "Hollow Knight Silksong_Data",
+                "Silksong_Data",
+                "hollow_knight_silksong_Data",
+            ]
+            .iter()
+            .any(|p| local_dir(&path.join(p))))
+    {
+        return path.join("BepInEx/plugins");
+    }
     let rim = |p: &Path| {
         [
             "RimWorldWin64.exe",
@@ -225,6 +244,9 @@ impl State {
         for file in dirs(p) {
             if let Some((id, name)) = scan::known(&filename(&file).to_lowercase()) {
                 game(&mut self.db, id, name);
+                self.game_roots
+                    .entry(id.into())
+                    .or_insert_with(|| p.to_path_buf());
                 let dest = resolve(id, p);
                 if dest != p {
                     self.suggest(id, name, dest)

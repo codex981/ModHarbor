@@ -55,13 +55,12 @@ function account(){
 function browsePage(){
   const o=browsing, r=o.result;
   const controls=`<div class="toolbar">
-    <select id="browseApp" aria-label="اللعبة">${option('','اختر لعبة',o.app)}${games.map(g=>option(g.id,g.name,o.app)).join('')}</select>
+    <select id="browseApp" aria-label="اللعبة">${option('','اختر لعبة',o.app)}${gameDropdown(false,o.app)}</select>
     <label class="inset grow">${icon('search')}<input type="search" id="browseTerm" value="${html(o.text)}" maxlength="160" placeholder="ابحث داخل الورشة"></label>
     ${sortFields(o)}
     ${btn('doBrowse','بحث','search','primary')}</div>`;
-  const title=header(btn('add','إضافة لعبة','plus','compact')+(!db.offline?btn('browse','فتح في المتصفح','external-link','compact',o.app):''));
+  const title=header(btn('catalogGame',words[26],'search','secondary compact')+(!db.offline&&o.app?btn('browse','فتح في المتصفح','external-link','compact',o.app):''));
   if(db.offline)return title+empty('hard-drive','الوضع المحلي مفعّل','تصفّح ملفات Steam المثبّتة أو أوقف الوضع المحلي للبحث في الورشة.',btn('subs','اشتراكاتي المحلية','package','secondary'));
-  if(!games.length)return title+empty('gamepad-2','أضف لعبة للبدء','ابحث عن لعبتك بالاسم أو الرقم.',btn('add','إضافة لعبة','plus','primary'));
   if(!r)return title+controls+(o.busy?empty('loader-circle','جارٍ تحميل المودات…',''):empty('gamepad-2','اختر لعبة لتصفّح موداتها','يمكنك عرض المودات حسب رواجها أو البحث بالاسم.'));
   const found=r.items.map(i=>`<article class="shopCard ${selections('shop').has(i.id)?'picked':''}"><label class="pickLabel">${box('shop',i.id)}<span>تحديد المود</span></label>
      <div class="cover">${icon('package')}${remoteImage(i.image)?`<img src="${html(remoteImage(i.image))}" loading="lazy" referrerpolicy="no-referrer" alt="">`:''}
@@ -124,7 +123,7 @@ async function featureAction(action,id){
     case 'hidden':showHidden();break;
     case 'unhide':await call('hide',{id,value:false});showHidden();break;
     case 'findGame':await findGame();break;
-    case 'chooseGame':await call('chooseGame',{id});if(current==='shop'){browsing.app=id;render();}await useDetected(id);break;
+    case 'chooseGame':await call('chooseGame',{id});await useDetected(id);break;
     case 'account':account();break;
     case 'signOut':await call(action);popup.close();toast('تم تسجيل الخروج');break;
     case 'localMode':go('settings');break;

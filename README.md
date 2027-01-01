@@ -1,8 +1,12 @@
-# ModHarbor · 2.1.0 alpha 1
+# ModHarbor · 2.1.0 alpha 2
 
-**External mods preview** · [Setup, sources and limitations](release/v2.1.0-alpha.1.md) · Build this branch with `.\release\Build-Rust.ps1 -SmokeTest`. The downloads below are for the stable version.
+**External mods preview** · [Setup, sources and limitations](release/v2.1.0-alpha.2.md) · Build this branch with `.\release\Build-Rust.ps1 -SmokeTest`. The downloads below are for the stable version.
 
-**تجربة المودات الخارجية** · [التثبيت والمصادر والقيود](release/v2.1.0-alpha.1.md) · روابط التنزيل أدناه تخص النسخة المستقرة.
+**تجربة المودات الخارجية** · [التثبيت والمصادر والقيود](release/v2.1.0-alpha.2.md) · روابط التنزيل أدناه تخص النسخة المستقرة.
+
+Search Steam from Workshop or External mods without installing a game. Save supported downloads for later. Try the Hollow Knight and Silksong catalogs, or open a provider page in a dedicated window. See [Nexus download requirements](https://github.com/Nexus-Mods/node-nexus-api/blob/master/docs/classes/_nexus_.nexus.md) and [CurseForge distribution preferences](https://support.curseforge.com/support/solutions/articles/9000207877).
+
+ابحث عن لعبة في Steam من صفحة Workshop أو المودات الخارجية قبل تثبيتها. احفظ الحزم للوقت المناسب، وتصفّح فهرسي Hollow Knight وSilksong أو افتح صفحة المود في نافذة الموقع.
 
 ## ModHarbor · Stable
 

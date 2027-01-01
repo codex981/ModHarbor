@@ -37,6 +37,7 @@ window.receive=m=>{
       const img=document.createElement('img');img.alt='Steam Guard QR';img.src='data:image/png;base64,'+m.qr;$('#qr').replaceChildren(img);
     }
   } else if(m.releaseList){latest=m.releaseList;render();
+  } else if(m.providerStatus){externalProviderStatus(m);
   } else if(m.externalProgress){externalProgress(m.externalProgress);
   } else if(m.progress) {
     state.phase=m.progress;
@@ -72,7 +73,7 @@ function thumb(m){
 }
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove();},true);
 function badge(label,cls='',symbol=''){return `<span class="badge ${cls}">${symbol?icon(symbol):''}${html(label)}</span>`;}
-const nameOf=id=>db.games[id]?.name||(state.cloudVisible&&db.cloud?.games?.[id])||'Steam #'+id;
+const nameOf=id=>db.games[id]?.name||browsedGames.get(id)?.name||(state.cloudVisible&&db.cloud?.games?.[id])||'Steam #'+id;
 const root=id=>state.destinations[id]?.path||'';
 const workshop=id=>state.workshops[id]||[];
 function destination(id,child='',preview=false){
@@ -371,6 +372,9 @@ async function act(action,id){
       toast(!list.length?'لا توجد مودات لفحصها.':`اكتمل الفحص · ${count} تحديث متاح${unavailable?' · '+unavailable+' غير متاح':''}${unknown?' · '+unknown+' بنسخة مجهولة':''}`);
       break;
     }
+    case 'catalogGame':pickCatalogGame();break;
+    case 'catalogFind':await searchCatalogGames();break;
+    case 'catalogChoose':await selectCatalogGame(id);break;
     case 'add':addGame();break;
     case 'saveGame':{
       const key=await call('add',{id:$('#gameId').value,name:db.offline?$('#gameName').value:''});
@@ -433,6 +437,10 @@ document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='appFilter'){if(current==='library'){selected.delete('library');query='';status='';libraryAll=t.value==='';}app=t.value;render();}
   if(t.id==='status'){status=t.value;render();}
+  if(t.id==='browseApp'){
+    selected.delete('shop');$('#browseTerm').value='';
+    if(!t.value){browsing.app='';browsing.result=null;browsing.text='';render();return;}
+  }
   if(t.id==='browseApp'||t.id==='browseDays'||t.id==='browseOrder'){if($('#browseApp').value)loadShop().catch(error);}
   if(t.dataset.pref)call(t.dataset.pref,{value:t.checked}).then(()=>{if(t.dataset.pref==='offline'){browsing.result=null;if(db.offline)go('home');}}).catch(ex=>{t.checked=!t.checked;error(ex);});
   if(t.id==='auto')call('startup',{value:t.checked}).catch(error);
@@ -466,6 +474,22 @@ async function smokeTest(){
   popup.close();
   db.offline=false;
   if(!externalPage().includes('extSearch')||!externalPage().includes('GameBanana'))throw Error('external providers');
+  go('shop');
+  pickCatalogGame();
+  showGameResults(knightGames);
+  if(!$('#browseApp')||!$('[data-act=catalogChoose]'))throw Error('game picker');
+  popup.close();go('external');
+  pickCatalogGame();
+  await selectCatalogGame('1030300');
+  if(!$('#extLater')?.checked||!$('[data-act=extPortal]')||!$('[data-act=extIndex]')||db.games['1030300'])throw Error('preinstall game');
+  feeds.set('1030300',[{index:0,name:'test',label:'<bad>',version:'1.0.0',description:'Test',deps:[]}]);
+  render();if(!$('#feedResults')||$('#feedResults bad'))throw Error('catalog HTML');
+  feeds.clear();
+  await call('extSmokeBrowser');
+  for(let i=0;i<75&&!db.packages.length;i++)await new Promise(resolve=>setTimeout(resolve,100));
+  if(db.packages.length!==1||db.packages[0].app!=='1030300'||!$('[data-act=extDelete]'))throw Error('web download');
+  await call('extRemoveSaved',{id:db.packages[0].id,approved:true});
+  if(db.packages.length)throw Error('remove download');
   db.offline=true;
   const plan=await call('extSmoke');
   externalPreview(plan);

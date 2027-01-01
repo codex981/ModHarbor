@@ -3,7 +3,7 @@ use crate::*;
 use reqwest::{Client, Url};
 use std::{io::Write, time::Duration};
 pub const MAX: u64 = 256 * 1024 * 1024;
-pub const SITES: [&str; 8] = [
+pub const SITES: [&str; 9] = [
     "https://thunderstore.io/",
     "https://gamebanana.com/mods",
     "https://www.moddb.com/mods",
@@ -12,6 +12,7 @@ pub const SITES: [&str; 8] = [
     "https://smapi.io/",
     "https://github.com/BepInEx/BepInEx/releases",
     "https://skse.silverlock.org/",
+    "https://github.com/hk-modding/api/releases",
 ];
 #[derive(Debug, PartialEq)]
 enum Link {
@@ -24,7 +25,7 @@ fn word(s: &str) -> bool {
     !s.is_empty() && s.len() <= 100 && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
 }
 fn link(text: &str) -> Option<Link> {
-    if text.len() > 800 {
+    if text.len() > 4096 {
         return None;
     }
     let u = Url::parse(text.trim()).ok()?;
@@ -34,6 +35,17 @@ fn link(text: &str) -> Option<Link> {
         || u.port().is_some()
     {
         return None;
+    }
+    if super::portal::is_direct(&u) {
+        let label = u
+            .path_segments()
+            .and_then(|mut s| s.next_back())
+            .filter(|s| s.to_ascii_lowercase().ends_with(".zip") && s.len() < 160)
+            .unwrap_or("ZIP");
+        return Some(Link::Release(
+            format!("{} · {label}", u.host_str()?),
+            u.to_string(),
+        ));
     }
     let p: Vec<_> = u.path().trim_matches('/').split('/').collect();
     match (u.host_str()?, p.as_slice()) {
@@ -69,6 +81,11 @@ fn link(text: &str) -> Option<Link> {
         _ => None,
     }
 }
+pub(super) fn valid_package(url: &str) -> bool {
+    url.starts_with("https://thunderstore.io/package/download/")
+        && matches!(link(url), Some(Link::Thunder(_, _, Some(_))))
+        && !url.contains(['?', '#'])
+}
 fn version(v: &str) -> bool {
     v.len() <= 40
         && v.split('.').count() == 3
@@ -83,9 +100,13 @@ fn provider(url: &Url) -> Option<u8> {
     {
         return None;
     }
+    if let Some(id) = super::portal::provider(url) {
+        return Some(10 + id);
+    }
     match url.host_str()? {
         "thunderstore.io" | "ccdn.thunderstore.io" | "gcdn.thunderstore.io" => Some(0),
         "gamebanana.com" => Some(1),
+        "raw.githubusercontent.com" => Some(5),
         "github.com" | "release-assets.githubusercontent.com" | "objects.githubusercontent.com" => {
             Some(2)
         }
@@ -100,7 +121,7 @@ fn provider(url: &Url) -> Option<u8> {
         _ => None,
     }
 }
-fn client() -> Result<Client> {
+pub(super) fn client() -> Result<Client> {
     Ok(Client::builder()
         .user_agent("ModHarbor/2.1 (Windows; github.com/codex981/ModHarbor)")
         .https_only(true)
@@ -121,7 +142,14 @@ fn online(app: &App, generation: u64) -> Result<()> {
     ensure!(!st.reset && st.offline_generation == generation, "@21");
     st.online()
 }
-async fn receive(app: &App, url: &str, mut output: impl Write, limit: u64) -> Result<()> {
+pub(super) async fn receive(
+    app: &App,
+    url: &str,
+    mut output: impl Write,
+    limit: u64,
+) -> Result<()> {
+    let address = Url::parse(url)?;
+    ensure!(provider(&address).is_some(), "@21");
     let generation = app.lock().offline_generation;
     online(app, generation)?;
     let mut r = client()?.get(url).send().await?;
@@ -245,7 +273,11 @@ mod tests {
         fs::create_dir(root.join("fixture_Data"))?;
         fs::write(root.join("fixture.exe"), [])?;
         let client = client()?;
-        for package in ["denikson/BepInExPack_Valheim", "BepInEx/BepInExPack"] {
+        for package in [
+            "silksong_modding/BepInExPack_Silksong",
+            "denikson/BepInExPack_Valheim",
+            "BepInEx/BepInExPack",
+        ] {
             let api = format!("https://thunderstore.io/api/experimental/package/{package}/");
             let meta: Value = client
                 .get(api)

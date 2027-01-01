@@ -28,6 +28,10 @@ pub fn known(name: &str) -> Option<(&'static str, &'static str)> {
         "stardew valley.exe" => ("413150", "Stardew Valley"),
         "terraria.exe" => ("105600", "Terraria"),
         "projectzomboid64.exe" | "projectzomboid32.exe" => ("108600", "Project Zomboid"),
+        "hollow_knight.exe" | "hollow knight.exe" => ("367520", "Hollow Knight"),
+        "hollow knight silksong.exe" | "hollow_knight_silksong.exe" | "silksong.exe" => {
+            ("1030300", "Hollow Knight: Silksong")
+        }
         "wallpaper32.exe" | "wallpaper64.exe" => ("431960", "Wallpaper Engine"),
         _ => return None,
     })
